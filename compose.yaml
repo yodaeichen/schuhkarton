@@ -1,0 +1,11 @@
+services:
+  schuhkarton:
+    build: .
+    restart: unless-stopped
+    ports: ["8090:8090"]
+    volumes: ["daten:/data"]
+    environment:
+      # IP-Adresse des Reverse Proxy (zum Beispiel Nginx Proxy Manager), damit HTTPS erkannt wird
+      SK_TRUSTED_PROXY: "127.0.0.1"
+volumes:
+  daten:

@@ -1,0 +1,89 @@
+# Schuhkarton
+
+Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthosten, ohne Cloud.
+
+**Stand: Version 0.2, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
+
+## Was es kann
+
+| Bereich | Funktionen |
+| --- | --- |
+| Angebote | schreiben, verschicken, per Klick in eine Rechnung übernehmen |
+| Rechnungen | lückenlose Nummern, Festschreiben, Storno, Teilzahlungen, Girocode, wiederkehrende Entwürfe |
+| E-Rechnung | jede Rechnung als PDF mit eingebettetem XML (ZUGFeRD, EN 16931), zusätzlich XRechnung als XML |
+| Mahnwesen | Zahlungserinnerung und zwei Mahnstufen mit Gebühr |
+| Belege | hochladen oder fotografieren, E-Rechnungen (ZUGFeRD, CII, UBL) werden ausgelesen |
+| Bank | Kontoauszug als CSV oder CAMT.053 einlesen, Vorschläge zur Zuordnung |
+| Projekte | Zeiten, Stoppuhr, Budget, offene Stunden abrechnen |
+| Steuer | EÜR nach Zahlungsdatum, Abschreibung, Bewirtung zu 70 %, Wächter für die Umsatzgrenzen |
+| Zugänge | Verwaltung, Bearbeiten, Nur lesen (für das Steuerbüro) |
+| Export | alle Daten als CSV samt Dokumenten, vollständige Sicherung |
+
+Was noch fehlt, steht in [ROADMAP.md](ROADMAP.md).
+
+## Installation
+
+**Proxmox** (legt einen eigenen Container an und fragt alles per Dialog ab):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/yodaeichen/schuhkarton/main/install/proxmox.sh)"
+```
+
+**Debian 12 oder 13**, aus dem entpackten Ordner:
+
+```bash
+sudo bash install/install.sh
+```
+
+**Docker:**
+
+```bash
+docker compose up -d --build
+```
+
+Danach `http://SERVER:8090` öffnen und den ersten Zugang anlegen. Mach das sofort, denn der erste Besucher wird Verwalter.
+
+### Hinter dem Nginx Proxy Manager
+
+Proxy Host auf `http://IP:8090` anlegen, SSL einschalten und unter „Advanced“ `client_max_body_size 60m;` eintragen. Die IP des Proxys gehört in `SK_TRUSTED_PROXY` (`/etc/schuhkarton.env`), danach `systemctl restart schuhkarton`.
+
+## Umstieg von einem anderen Programm
+
+1. Einstellungen, Firma: Anschrift, Steuernummer und IBAN eintragen.
+2. Einstellungen, Dokumente: Nummernformat anpassen und die letzte vergebene Nummer eintragen.
+3. Einstellungen, Steuer: den Vorjahresumsatz eintragen.
+4. Kontakte: CSV-Export des alten Programms einlesen.
+
+Am einfachsten ist der Wechsel zum Jahresanfang. Alte Rechnungen und Belege müssen im alten Programm oder als Export aufbewahrt werden.
+
+## Betrieb
+
+| Aufgabe | Befehl |
+| --- | --- |
+| Aktualisieren | Installationsskript erneut ausführen, es sichert vorher |
+| Passwort neu setzen | `schuhkarton passwort mail@example.org` |
+| Sicherung | `schuhkarton sicherung /var/backups/schuhkarton/heute.zip` |
+| Protokoll des Dienstes | `journalctl -u schuhkarton` |
+
+Das Skript richtet eine nächtliche Sicherung nach `/var/backups/schuhkarton` ein und behält 14 Tage. Kopiere sie zusätzlich auf ein anderes Gerät. Die Sicherung enthält das SMTP-Passwort im Klartext.
+
+Wiederherstellen: Dienst stoppen, Inhalt der ZIP-Datei nach `/var/lib/schuhkarton` entpacken, vorhandene Dateien `schuhkarton.db-wal` und `schuhkarton.db-shm` entfernen, `chown -R schuhkarton: /var/lib/schuhkarton`, Dienst starten.
+
+## Wie die Daten geschützt sind
+
+- Festgeschriebene Rechnungen, Positionen und Zahlungen sperrt die Datenbank selbst gegen Änderungen.
+- Buchungen und Änderungen stehen im Protokoll, das mit einer Prüfkette gesichert ist.
+- Zu jeder Rechnung und jedem Beleg ist die SHA-256-Prüfsumme gespeichert.
+- Abgeschlossene Zeiträume lassen sich sperren.
+
+Wer vollen Zugriff auf den Server hat, kann diese Sperren umgehen. Für die GoBD brauchst du zusätzlich eine Verfahrensdokumentation.
+
+## Unterstützen
+
+Die Grundversion ist frei. Zusätzliche Funktionen kann es als kostenpflichtige [Erweiterungen](ERWEITERUNGEN.md) geben. Wer mag, trägt die Entwicklung über [GitHub Sponsors](https://github.com/sponsors/yodaeichen) mit, mehr dazu in [SPONSORS.md](SPONSORS.md).
+
+## Lizenz
+
+AGPL-3.0. Wer Schuhkarton verändert und anderen über das Netz anbietet, muss den Quellcode offenlegen. Schriften: Barlow, SIL Open Font License.
+
+Schuhkarton steht in keiner Verbindung zu Papierkram oder anderen Anbietern.

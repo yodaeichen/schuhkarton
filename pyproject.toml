@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "schuhkarton"
+dynamic = ["version"]
+description = "Rechnungen, Belege und EÜR für Kleinunternehmer, zum Selbsthosten"
+readme = "README.md"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.121,<1", "uvicorn>=0.30,<1", "sqlalchemy>=2.0,<3", "jinja2>=3.1,<4", "python-multipart>=0.0.18",
+  "weasyprint>=66", "factur-x>=3.8", "lxml>=5", "segno>=1.6,<2", "cryptography>=42",
+]
+
+[project.scripts]
+schuhkarton = "schuhkarton.__main__:cli"
+
+[tool.setuptools]
+packages = ["schuhkarton", "schuhkarton.routes", "schuhkarton.services"]
+
+[tool.setuptools.dynamic]
+version = {attr = "schuhkarton.__version__"}
+
+[tool.setuptools.package-data]
+schuhkarton = ["templates/*", "static/*", "static/fonts/*"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"

@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+{% set name = {'angebot':'Angebot','rechnung':'Rechnung','storno':'Stornorechnung'}[doc.kind] %}{% set dname = {1:'Zahlungserinnerung',2:'1. Mahnung',3:'2. Mahnung'}[dunning.level] if dunning else '' %}
+<title>{{ dname or name }} {{ doc.number or 'Entwurf' }}</title><meta name="author" content="{{ s.name }}">
+<style>
+@font-face{font-family:B;font-weight:400;src:url(fonts/barlow-latin-400-normal.woff2)}@font-face{font-family:B;font-weight:600;src:url(fonts/barlow-latin-600-normal.woff2)}
+@font-face{font-family:S;font-weight:600;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2)}
+@page{size:A4;margin:20mm 20mm 34mm 25mm;@bottom-center{content:element(foot);vertical-align:top;padding-top:3mm;width:165mm}
+ @top-right{content:"{{ doc.number or 'Entwurf' }}, Seite " counter(page) " von " counter(pages);font:9pt B;color:#55666b}}
+@page:first{margin-top:45mm;@top-right{content:element(brand);vertical-align:top;padding-top:12mm;width:165mm}}
+body{font:10pt/1.45 B;color:#16262b;margin:0;font-variant-numeric:tabular-nums}
+.brand{position:running(brand);text-align:right}.brand img{max-height:22mm;max-width:80mm}.brand b{font:600 18pt S;color:{{ s.accent }}}
+.foot{position:running(foot);font-size:8pt;line-height:1.4;color:#44555a;border-top:.4pt solid #9aa8ab;padding-top:2mm}.foot table{width:100%}.foot td{vertical-align:top;padding:0 4mm 0 0;border:0}
+.top{height:45mm;position:relative}.addr{width:85mm;position:absolute;left:0;top:0}.from{font-size:7.5pt;color:#55666b;border-bottom:.3pt solid #9aa8ab;margin-bottom:3mm;padding-bottom:.5mm}
+.meta{position:absolute;right:0;top:4mm}.meta td{padding:.4mm 0 .4mm 6mm;border:0}.meta td:last-child{text-align:right}
+h1{font:600 17pt S;margin:8mm 0 1mm;color:{{ s.accent }}}h2{font:600 11pt B;margin:0 0 4mm}p{margin:0 0 4mm;white-space:pre-line}
+table{border-collapse:collapse}.pos{width:100%;margin:5mm 0 3mm}.pos th{text-align:left;font-weight:600;border-bottom:.8pt solid {{ s.accent }};padding:1.5mm 2mm}.pos td{padding:2mm;border-bottom:.3pt solid #c5cfd0;vertical-align:top}.pos tr{break-inside:avoid}
+.r{text-align:right!important;white-space:nowrap}.d{color:#44555a;white-space:pre-line;font-size:9pt}.pos tfoot td{border:0;border-top:.8pt solid {{ s.accent }};font:600 12pt B}thead{display:table-header-group}tfoot{display:table-row-group}
+.end{break-inside:avoid}.pay{display:flex;gap:6mm;margin-top:5mm}.pay img{width:26mm;height:26mm}.draft{position:fixed;top:80mm;left:15mm;font:600 80pt S;color:#e4e8e8;transform:rotate(-30deg);z-index:-1}
+</style></head><body>
+<div class="brand">{% if logo %}<img src="{{ logo }}" alt="Logo {{ s.name }}">{% else %}<b>{{ s.name }}</b>{% endif %}</div>
+<div class="foot"><table><tr><td>{{ s.name }}{% if s.owner and s.owner != s.name %}<br>Inhaber {{ s.owner }}{% endif %}<br>{{ s.street }}<br>{{ s.zip }} {{ s.city }}</td><td>{% for x in (s.phone, s.email, s.web) if x %}{{ x }}<br>{% endfor %}</td><td>{% if s.iban %}{% if s.bank_name %}{{ s.bank_name }}<br>{% endif %}IBAN {{ s.iban }}{% if s.bic %}<br>BIC {{ s.bic }}{% endif %}{% endif %}</td><td>{% if s.tax_number %}Steuernummer<br>{{ s.tax_number }}<br>{% endif %}{% if s.vat_id %}USt-IdNr. {{ s.vat_id }}{% endif %}</td></tr></table></div>
+{% if not doc.number %}<div class="draft">Entwurf</div>{% endif %}
+<div class="top"><div class="addr"><div class="from">{{ s.name }}, {{ s.street }}, {{ s.zip }} {{ s.city }}</div>{{ b.name }}<br>{% if b.extra %}{{ b.extra }}<br>{% endif %}{{ b.street }}<br>{{ b.zip }} {{ b.city }}{% if b.country != s.country %}<br>{{ b.country }}{% endif %}</div>
+<table class="meta">{% if dunning %}<tr><td>Datum</td><td>{{ dunning.day|dmy }}</td></tr>{% endif %}<tr><td>{{ 'Angebotsnummer' if doc.kind == 'angebot' else 'Rechnungsnummer' }}</td><td>{{ doc.number or 'Entwurf' }}</td></tr><tr><td>{{ 'Rechnungsdatum' if dunning else 'Datum' }}</td><td>{{ doc.doc_date|dmy }}</td></tr>
+{% if doc.service_from or doc.service_to %}<tr><td>{{ 'Leistungszeitraum' if doc.service_from and doc.service_to and doc.service_from != doc.service_to else 'Leistungsdatum' }}</td><td>{{ (doc.service_from or doc.service_to)|dmy }}{% if doc.service_from and doc.service_to and doc.service_from != doc.service_to %} bis<br>{{ doc.service_to|dmy }}{% endif %}</td></tr>{% endif %}
+{% if doc.due_date %}<tr><td>{{ 'Gültig bis' if doc.kind == 'angebot' else 'Fällig am' }}</td><td>{{ doc.due_date|dmy }}</td></tr>{% endif %}{% if b.number %}<tr><td>Kundennummer</td><td>{{ b.number }}</td></tr>{% endif %}{% if doc.buyer_ref %}<tr><td>Ihre Referenz</td><td>{{ doc.buyer_ref }}</td></tr>{% endif %}</table></div>
+{% if dunning %}<h1>{{ dname }}</h1><h2>zur Rechnung {{ doc.number }} vom {{ doc.doc_date|dmy }}</h2><p>Guten Tag,</p>
+{% if dunning.level == 1 %}<p>die oben genannte Rechnung war am {{ doc.due_date|dmy }} fällig und ist noch nicht vollständig bezahlt. Sicher ist das im Alltag untergegangen. Bitte überweisen Sie den offenen Betrag bis zum {{ dunning.due_date|dmy }}.</p><p>Hat sich Ihre Zahlung mit diesem Schreiben überschnitten, betrachten Sie es bitte als gegenstandslos.</p>
+{% else %}<p>trotz {{ 'unserer Erinnerung' if dunning.level == 2 else 'mehrfacher Erinnerung' }} ist die oben genannte Rechnung noch offen. Sie war am {{ doc.due_date|dmy }} fällig. Bitte überweisen Sie den offenen Betrag bis spätestens {{ dunning.due_date|dmy }}.{% if dunning.level == 3 %} Nach Ablauf dieser Frist behalten wir uns weitere rechtliche Schritte vor.{% endif %}</p>{% endif %}
+<table class="pos"><tbody><tr><td>Rechnungsbetrag</td><td class="r">{{ doc.total_cents|money }}</td></tr>{% if doc.paid_cents %}<tr><td>Bereits bezahlt</td><td class="r">{{ (-doc.paid_cents)|money }}</td></tr>{% endif %}{% if dunning.fee_cents %}<tr><td>Mahngebühr</td><td class="r">{{ dunning.fee_cents|money }}</td></tr>{% endif %}</tbody><tfoot><tr><td>Zu zahlen</td><td class="r">{{ (doc.open_cents + dunning.fee_cents)|money }}</td></tr></tfoot></table>
+{% else %}<h1>{{ name }}</h1>{% if doc.title %}<h2>{{ doc.title }}</h2>{% endif %}{% if doc.intro %}<p>{{ doc.intro }}</p>{% endif %}
+<table class="pos"><thead><tr><th>Pos.</th><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">Gesamt</th></tr></thead><tbody>{% for x in doc.lines %}<tr><td>{{ x.pos }}</td><td>{{ x.name }}{% if x.description %}<div class="d">{{ x.description }}</div>{% endif %}</td><td class="r">{{ x.qty|qty }} {{ x.unit }}</td><td class="r">{{ x.price_cents|money }}</td><td class="r">{{ x.total_cents|money }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="4">{{ {'rechnung':'Rechnungsbetrag','angebot':'Angebotssumme','storno':'Stornobetrag'}[doc.kind] }}</td><td class="r">{{ doc.total_cents|money }}</td></tr></tfoot></table>
+<p>{{ s.ku_hint }}</p>{% endif %}
+<div class="end">{% if doc.outro and not dunning %}<p>{{ doc.outro }}</p>{% endif %}
+{% if qr %}<div class="pay"><img src="{{ qr }}" alt="QR-Code für die Überweisung"><div><b>Mit der Banking-App bezahlen</b><br>{{ s.name }}<br>IBAN {{ s.iban }}<br>Verwendungszweck {{ doc.number }}</div></div>{% endif %}</div></body></html>

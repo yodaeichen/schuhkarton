@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="de"><head>{% include "head.html" %}<title>{% block title %}{% endblock %} – Schuhkarton</title></head>
+{% set cur = active or '/' + request.url.path.split('/')[1] %}
+{% macro nav(url, text, cls='') %}<a href="{{ url }}" class="{{ cls }}"{% if cur == url %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
+<body><div class="shell"><aside class="box" id="menu">
+<a class="label" href="/"><b>{{ cfg.company or cfg.owner or 'Schuhkarton' }}</b><span>Schuhkarton {{ today().year }}</span></a>
+<nav aria-label="Hauptmenü">{{ nav('/', 'Übersicht') }}{{ nav('/rechnungen', 'Rechnungen', 'gap') }}{{ nav('/angebote', 'Angebote') }}{{ nav('/belege', 'Belege') }}{{ nav('/bank', 'Bank') }}
+{{ nav('/projekte', 'Projekte und Zeiten', 'gap') }}{{ nav('/kontakte', 'Kontakte') }}{{ nav('/artikel', 'Leistungen') }}
+{{ nav('/auswertung', 'EÜR und Export', 'gap') }}{% for url, text in extras %}{{ nav(url, text) }}{% endfor %}{{ nav('/einstellungen', 'Einstellungen') }}</nav>
+<footer>{{ user.name }}
+<form method="post" action="/abmelden"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="linkish">Abmelden</button></form>
+{% if not cfg.sponsor %}<a href="/einstellungen?teil=unterstuetzen">Projekt unterstützen</a><br>{% endif %}
+Version {{ version }}, <a href="{{ REPO_URL }}" rel="noreferrer">Quellcode</a></footer></aside>
+<main>{% block main %}{% endblock %}</main></div>
+<nav class="tabbar" aria-label="Schnellmenü">{{ nav('/', 'Start') }}{{ nav('/rechnungen', 'Rechnung') }}{{ nav('/belege', 'Belege') }}{{ nav('/projekte', 'Zeiten') }}<button id="more" aria-controls="menu" aria-expanded="false">Mehr</button></nav>
+</body></html>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Übersicht{% endblock %}{% block main %}
+<div class="head"><h1>Übersicht</h1>{% if can_write %}<a class="btn" href="/belege#neu">Beleg ablegen</a><a class="btn primary" href="/dokumente/neu">Rechnung schreiben</a>{% endif %}</div>
+{% if missing %}<div class="note"><p>Bevor du die erste Rechnung schreibst, fehlt noch: {{ missing|join(', ') }}. <a href="/einstellungen">Jetzt ergänzen</a></p></div>{% endif %}
+{% if running %}<div class="card actions"><b class="big" data-since="{{ (now() - running.started_at).total_seconds()|int }}"></b><span>{{ running.project.name }}</span><a class="btn" href="/projekte/{{ running.project_id }}">Zur Stoppuhr</a></div>{% endif %}
+<div class="cols"><div>
+<section class="card"><h2>Zu erledigen</h2>
+{% if todo %}<ul class="todo">{% for n, one, many, url, hot in todo %}<li><a href="{{ url }}"><b class="{{ 'hot' if hot }}">{{ n }}</b>{{ one if n == 1 else many }}</a></li>{% endfor %}</ul>
+{% else %}<p class="muted">Alles abgelegt. Es wartet nichts auf dich.</p>{% endif %}</section>
+<section class="card"><h2>Einnahmen und Ausgaben {{ year }}</h2>
+<div class="bars" role="img" aria-label="Einnahmen und Ausgaben je Monat, Zahlen unter EÜR und Export">{% for m in months %}<div title="{{ '%02d'|format(m.m) }}/{{ year }}: Einnahmen {{ m['in']|money }}, Ausgaben {{ m.out|money }}"><i class="i" style="height:{{ [m['in'],0]|max * 100 // peak }}%"></i><i class="o" style="height:{{ [m.out,0]|max * 100 // peak }}%"></i><span>{{ ['J','F','M','A','M','J','J','A','S','O','N','D'][m.m-1] }}</span></div>{% endfor %}</div>
+<div class="key"><span><i class="i"></i>Einnahmen</span><span><i class="o"></i>Ausgaben</span></div></section>
+</div><div>
+<section class="card"><h2>Kleinunternehmergrenze</h2><div class="big">{{ ku.current|money }}</div><small>eingenommen in {{ ku.year }}</small>
+<div class="gauge {{ ku.level }}" role="img" aria-label="{{ ku.percent }} Prozent von 25.000 Euro"><i style="width:{{ ku.percent }}%"></i></div><p>{{ ku.text }}</p></section>
+<section class="card"><h2>Stand {{ year }}</h2><dl><dt>Einnahmen</dt><dd>{{ euer.income|money }}</dd><dt>Abziehbare Ausgaben</dt><dd>{{ euer.costs|money }}</dd><dt><b>Überschuss</b></dt><dd><b class="{{ 'neg' if euer.profit < 0 }}">{{ euer.profit|money }}</b></dd></dl></section>
+<section class="card"><h2>Offen: {{ open_sum|money }}</h2>{% if open_docs %}<table>{% for d in open_docs %}<tr><td><a class="rowlink" href="/dokumente/{{ d.id }}">{{ d.number }}</a><br><small>{{ d.contact.name }}</small></td><td class="num">{{ d.open_cents|money }}<br><small class="{{ 'neg' if d.due_date and d.due_date < today() }}">{{ d.due_date|dmy }}</small></td></tr>{% endfor %}</table>{% else %}<p class="muted">Keine offenen Rechnungen.</p>{% endif %}</section>
+</div></div>{% endblock %}

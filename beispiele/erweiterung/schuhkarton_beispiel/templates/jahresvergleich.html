@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Jahresvergleich{% endblock %}{% block main %}
+<div class="head"><h1>Jahresvergleich</h1></div>
+<div class="card scroll"><table><thead><tr><th>Jahr</th><th class="num">Einnahmen</th><th class="num">Ausgaben</th><th class="num">Gewinn</th></tr></thead><tbody>{% for r in rows %}<tr><td>{{ r.year }}</td><td class="num">{{ r.income|money }}</td><td class="num">{{ r.costs|money }}</td><td class="num">{{ r.profit|money }}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

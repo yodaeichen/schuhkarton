@@ -1,0 +1,8 @@
+{% extends "gate.html" %}{% block title %}Einrichten{% endblock %}{% block main %}
+<form class="card" method="post" action="/einrichten"><h2>Ersten Zugang anlegen</h2>
+<label>Dein Name<input name="name" autocomplete="name" required></label><br>
+<label>Firma<small>Leer lassen, wenn du unter deinem Namen arbeitest</small><input name="company" autocomplete="organization"></label><br>
+<label>E-Mail-Adresse<input type="email" name="email" autocomplete="username" required></label><br>
+<label>Passwort<small>Mindestens 10 Zeichen</small><input type="password" name="password" autocomplete="new-password" minlength="10" required></label><br>
+<label>Passwort wiederholen<input type="password" name="password2" autocomplete="new-password" required></label><br>
+<button class="primary">Zugang anlegen</button></form>{% endblock %}

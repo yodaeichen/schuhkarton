@@ -1,0 +1,2 @@
+{% macro stamp(st, big=False) %}<span class="stamp {{ st.split(' ')[0] }}{{ ' big' if big }}">{{ st[0]|upper }}{{ st[1:] }}</span>{% endmacro %}
+{% macro field(name, label, value='', type='text', cls='', hint='', extra='') %}<label class="{{ cls }}">{{ label }}{% if hint %}<small>{{ hint }}</small>{% endif %}<input type="{{ type }}" name="{{ name }}" value="{{ value if value else '' }}" {{ extra|safe }}></label>{% endmacro %}
