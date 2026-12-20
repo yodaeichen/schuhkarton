@@ -19,13 +19,14 @@ dependencies = [
 schuhkarton = "schuhkarton.__main__:cli"
 
 [tool.setuptools]
-packages = ["schuhkarton", "schuhkarton.routes", "schuhkarton.services"]
+packages = ["schuhkarton", "schuhkarton.routes", "schuhkarton.services", "schuhkarton.static", "schuhkarton.static.fonts",
+  "schuhkarton.templates"]
 
 [tool.setuptools.dynamic]
 version = {attr = "schuhkarton.__version__"}
 
 [tool.setuptools.package-data]
-schuhkarton = ["templates/*", "static/*", "static/fonts/*"]
+"*" = ["*.html", "*.css", "*.js", "*.svg", "*.png", "*.webmanifest", "*.woff2", "*.txt"]
 
 [tool.ruff]
 line-length = 130

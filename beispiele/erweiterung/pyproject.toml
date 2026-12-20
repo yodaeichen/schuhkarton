@@ -11,7 +11,7 @@ dependencies = ["schuhkarton"]
 beispiel = "schuhkarton_beispiel:register"
 
 [tool.setuptools]
-packages = ["schuhkarton_beispiel"]
+packages = ["schuhkarton_beispiel", "schuhkarton_beispiel.templates"]
 
 [tool.setuptools.package-data]
-schuhkarton_beispiel = ["templates/*"]
+"*" = ["*.html"]
