@@ -49,7 +49,8 @@ pct create "$CTID" "$TPL_STORE:vztmpl/$TPL" --hostname "$NAME" --cores 2 --memor
 pct start "$CTID" || { echo "Container $CTID startet nicht. Einzelheiten: pct start $CTID --debug"; echo "Entfernen: pct destroy $CTID"; exit 1; }
 echo "Warte auf das Netzwerk ..."
 for _ in $(seq 30); do pct exec "$CTID" -- getent hosts deb.debian.org >/dev/null 2>&1 && break; sleep 2; done
-pct exec "$CTID" -- bash -c "apt-get update -qq && apt-get install -y -qq curl locales >/dev/null \
+echo "Richte Debian auf Deutsch ein ..."
+pct exec "$CTID" -- env LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive bash -c "apt-get update -qq && apt-get install -y -qq curl locales >/dev/null \
   && sed -i 's/^# *de_DE.UTF-8/de_DE.UTF-8/' /etc/locale.gen && locale-gen >/dev/null && update-locale LANG=de_DE.UTF-8"
 pct exec "$CTID" -- env LC_ALL=C.UTF-8 SK_TRUSTED_PROXY="${PROXY:-127.0.0.1}" bash -c "curl -fsSL '$RAW' -o /root/install.sh && bash /root/install.sh"
 echo

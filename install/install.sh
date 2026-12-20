@@ -10,6 +10,7 @@ BACKUP=/var/backups/schuhkarton
 
 [ "$(id -u)" = 0 ] || { echo "Bitte als root ausführen."; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
+echo "Installiere Systempakete (1 bis 2 Minuten) ..."
 apt-get update -qq
 apt-get install -y -qq git ca-certificates python3 python3-venv libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 >/dev/null
 
@@ -35,6 +36,7 @@ else
   SRC="$APP/src"
 fi
 
+echo "Installiere Schuhkarton (1 bis 3 Minuten) ..."
 [ -d "$APP/venv" ] || python3 -m venv "$APP/venv"
 "$APP/venv/bin/pip" install -q --upgrade pip
 "$APP/venv/bin/pip" install -q --upgrade --force-reinstall --no-deps "$SRC"
@@ -103,4 +105,6 @@ systemctl daemon-reload
 systemctl enable -q schuhkarton.service
 systemctl enable -q --now schuhkarton-sicherung.timer
 systemctl restart schuhkarton.service
+for _ in $(seq 20); do systemctl is-active -q schuhkarton.service && [ -f "$DATA/schuhkarton.db" ] && break; sleep 1; done
+systemctl is-active -q schuhkarton.service || { echo "Der Dienst startet nicht:"; journalctl -u schuhkarton -n 30 --no-pager; exit 1; }
 echo "Fertig: http://$(hostname -I | awk '{print $1}'):$(sed -n 's/^SK_PORT=//p' "$CONF")"
