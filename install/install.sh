@@ -120,7 +120,7 @@ set -e
 [ -f "\$1" ] || { echo "Aufruf: schuhkarton-erweiterung PAKET.whl [WEITERES.whl]"; exit 1; }
 $APP/venv/bin/pip install -q --upgrade --force-reinstall --no-deps "\$@"
 systemctl restart schuhkarton.service
-echo "Installiert. Den Lizenzschlüssel trägst du unter Einstellungen, Erweiterungen ein."
+echo "Installiert. Die Erweiterung ist sofort nutzbar."
 EOF
 chmod 755 /usr/local/bin/schuhkarton-erweiterung
 systemctl daemon-reload

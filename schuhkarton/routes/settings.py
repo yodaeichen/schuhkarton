@@ -35,8 +35,8 @@ def page(request: Request, s: DB, user: CurrentUser, teil: str = "firma"):
         return go("/formulare")
     return render(request, s, "settings.html", unknown_proxy=proxy.unknown(request),
                   own=list(s.scalars(select(FormRow).where(FormRow.key.is_(None)).order_by(FormRow.archived, func.lower(FormRow.name)))),
-                  changed={f.key for f in s.scalars(select(FormRow)) if f.key}, BUILTIN=forms.BUILTIN, STARTERS=forms.STARTERS, THEMES=theme.THEMES, MODES=theme.MODES, teil=teil, last=last, year=year, lic=plus.current(s),
-                  features=[(f, plus.unlocked(s, f.key)) for f in plus.registry.features.values()],
+                  changed={f.key for f in s.scalars(select(FormRow)) if f.key}, BUILTIN=forms.BUILTIN, STARTERS=forms.STARTERS, THEMES=theme.THEMES, MODES=theme.MODES, teil=teil, last=last, year=year,
+                  features=list(plus.registry.features.values()),
                   users=list(s.scalars(select(User).order_by(User.name))) if user.role == "admin" else [])
 
 
@@ -116,17 +116,6 @@ def save_proxy(request: Request, s: DB, user: Admin, form: Form):
     s.commit()
     proxy.load(value)
     return go("/einstellungen?teil=proxy", "Reverse Proxy gespeichert, gilt ab sofort" if value else "Kein Reverse Proxy eingetragen")
-
-
-@router.post("/einstellungen/lizenz")
-def save_license(s: DB, user: Admin, form: Form):
-    key = "".join(text(form, "license_key", 5000).split())
-    lic = plus.read(key) if key else None
-    if lic and lic.state == "abgelaufen":
-        raise UserError("Diese Lizenz ist bereits abgelaufen.")
-    core.save_settings(s, {"license_key": key})
-    core.audit(s, user.name, "Lizenz eingetragen" if lic else "Lizenz entfernt", "einstellungen", lic.id if lic else "")
-    return go("/einstellungen?teil=erweiterungen", f"Lizenz für {lic.name} aktiv" if lic else "Lizenz entfernt")
 
 
 @router.post("/einstellungen/sponsor")

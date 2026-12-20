@@ -15,7 +15,7 @@ Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthos
 | Belege | hochladen oder fotografieren, E-Rechnungen (ZUGFeRD, CII, UBL) werden ausgelesen |
 | Bank | Kontoauszug als CSV oder CAMT.053 einlesen, Vorschläge zur Zuordnung |
 | Projekte | Zeiten, Stoppuhr, Budget, offene Stunden abrechnen |
-| Für Unterstützer | Zeiterfassung mit Ort und Ticket, Auswertung, CSV, Abrechnung je Kunde; App-Komfort (Beleg fotografieren, Teilen, Schnellzugriffe, eigenes Symbol); Belege per E-Mail |
+| Erweiterungen (kostenlos, in Vorbereitung) | Zeiterfassung mit Ort und Ticket, Auswertung, CSV, Abrechnung je Kunde; App-Komfort (Beleg fotografieren, Teilen, Schnellzugriffe, eigenes Symbol); Belege per E-Mail |
 | Steuer | EÜR nach Zahlungsdatum, Abschreibung, Bewirtung zu 70 %, Wächter für die Umsatzgrenzen |
 | Formulare | Editor mit Vorschau, eigene Formulare (Lieferschein, Wartungsprotokoll …), Briefpapier |
 | Aussehen | Farbschemata, eigene Farben, hell oder dunkel, je Zugang wählbar |
@@ -84,10 +84,14 @@ Wer vollen Zugriff auf den Server hat, kann diese Sperren umgehen. Für die GoBD
 
 ## Unterstützen
 
-Die Grundversion ist frei. Zusätzliche Funktionen kann es als kostenpflichtige [Erweiterungen](ERWEITERUNGEN.md) geben. Wer mag, trägt die Entwicklung über [GitHub Sponsors](https://github.com/sponsors/yodaeichen) mit, mehr dazu in [SPONSORS.md](SPONSORS.md).
+Schuhkarton ist ein privates Projekt und für alle kostenlos, mit allen Funktionen und Erweiterungen. Wir entwickeln es in unserer Freizeit weiter und sind dafür auf Unterstützung angewiesen.
+
+**Unser Vorschlag:** 5 $ im Jahr je Erweiterung, die du nutzt, als einmaliger Beitrag über [GitHub Sponsors](https://github.com/sponsors/yodaeichen). Jeder andere Betrag hilft auch.
+
+Die Unterstützung ist freiwillig. Es gibt dafür keine Gegenleistung: keine Zusatzfunktionen, keinen bevorzugten Support und keinen Anspruch auf Weiterentwicklung. Eine Spendenquittung können wir nicht ausstellen.
 
 ## Lizenz
 
-AGPL-3.0. Wer Schuhkarton verändert und anderen über das Netz anbietet, muss den Quellcode offenlegen. Schriften: Barlow, SIL Open Font License.
+AGPL-3.0. Wer Schuhkarton verändert und anderen über das Netz anbietet, muss den Quellcode offenlegen. Schriften: Barlow, Archivo und IBM Plex Sans, SIL Open Font License.
 
 Schuhkarton steht in keiner Verbindung zu Papierkram oder anderen Anbietern.

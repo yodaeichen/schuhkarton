@@ -1,15 +1,11 @@
 # Schuhkarton unterstützen
 
-Die Grundversion von Schuhkarton ist frei. Freiwillige Beiträge und kostenpflichtige Erweiterungen tragen die Entwicklung.
+Schuhkarton ist ein privates Projekt und für alle kostenlos, mit allen Funktionen und Erweiterungen. Wir entwickeln es in unserer Freizeit weiter und sind dafür auf Unterstützung angewiesen.
 
-Vorschlag für die Stufen auf GitHub Sponsors:
+**Unser Vorschlag:** 5 $ im Jahr je Erweiterung, die du nutzt, als einmaliger Beitrag über [GitHub Sponsors](https://github.com/sponsors/yodaeichen). Jeder andere Betrag hilft auch.
 
-| Beitrag im Monat | Dank |
-| --- | --- |
-| 3 € | Nennung in dieser Datei, wenn gewünscht |
-| 10 € | Stimme bei der Reihenfolge der Roadmap |
-| 25 € | Hilfe bei Einrichtung und Umstieg, eine Stunde im Quartal |
+Die Unterstützung ist freiwillig. Es gibt dafür keine Gegenleistung: keine Zusatzfunktionen, keinen bevorzugten Support und keinen Anspruch auf Weiterentwicklung. Eine Spendenquittung können wir nicht ausstellen.
 
 ## Danke an
 
-Hier ist noch Platz.
+Hier ist noch Platz. Wer genannt werden möchte, meldet sich per Issue.

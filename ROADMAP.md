@@ -1,6 +1,6 @@
 # Roadmap
 
-Die Reihenfolge richtet sich nach Rückmeldungen und Stimmen der Unterstützer.
+Die Reihenfolge richtet sich nach Rückmeldungen.
 
 **0.8 Vertrauen:** automatische Tests, Prüfung der E-Rechnungen mit dem KoSIT-Validator bei jeder Änderung, Anmeldung mit Passkey, Vorlage für die Verfahrensdokumentation
 
