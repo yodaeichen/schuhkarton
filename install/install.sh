@@ -113,6 +113,16 @@ export LC_ALL=C.UTF-8
 exec bash $APP/src/install/install.sh
 EOF
 chmod 755 /usr/local/bin/schuhkarton-update
+cat > /usr/local/bin/schuhkarton-erweiterung <<EOF
+#!/bin/sh
+# Installiert ein Erweiterungspaket (.whl) und startet den Dienst neu
+set -e
+[ -f "\$1" ] || { echo "Aufruf: schuhkarton-erweiterung PAKET.whl"; exit 1; }
+$APP/venv/bin/pip install -q --upgrade --force-reinstall --no-deps "\$1"
+systemctl restart schuhkarton.service
+echo "Installiert. Den Lizenzschlüssel trägst du unter Einstellungen, Erweiterungen ein."
+EOF
+chmod 755 /usr/local/bin/schuhkarton-erweiterung
 systemctl daemon-reload
 systemctl enable -q schuhkarton.service
 systemctl enable -q --now schuhkarton-sicherung.timer

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.0
+
+Befehl `schuhkarton-erweiterung` zum Installieren von Erweiterungen. Hinweis auf die Zeiterfassung für Unterstützer. Leere Felder in CSV-Dateien enthalten kein Hochkomma mehr.
+
 ## 0.5.0
 
 Reverse Proxy in der Weboberfläche eintragen, gilt ohne Neustart. Alle Einstellungen einschließlich Sicherheit und Formulargestaltung unter einem Menüpunkt, nach Themen gegliedert.

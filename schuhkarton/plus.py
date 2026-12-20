@@ -142,8 +142,8 @@ def require(feature: str):
             if lic and lic.state == "abgelaufen":
                 raise UserError(f"„{title}“ ist gesperrt, weil die Lizenz am {dmy(lic.until)} abgelaufen ist. "
                                 "Deine Daten bleiben erhalten.")
-            raise UserError(f"„{title}“ ist eine Bezahlfunktion. Die Lizenz trägst du unter "
-                            "Einstellungen, Erweiterungen ein.")
+            raise UserError(f"„{title}“ ist eine Funktion für Unterstützer. Wie du sie freischaltest, steht unter "
+                            "Einstellungen, Erweiterungen.")
     return check
 
 

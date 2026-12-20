@@ -2,7 +2,7 @@
 
 Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthosten, ohne Cloud.
 
-**Stand: Version 0.5, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
+**Stand: Version 0.6, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
 
 ## Was es kann
 
@@ -15,6 +15,7 @@ Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthos
 | Belege | hochladen oder fotografieren, E-Rechnungen (ZUGFeRD, CII, UBL) werden ausgelesen |
 | Bank | Kontoauszug als CSV oder CAMT.053 einlesen, Vorschläge zur Zuordnung |
 | Projekte | Zeiten, Stoppuhr, Budget, offene Stunden abrechnen |
+| Für Unterstützer | Zeiterfassung mit Ort und Ticket, Auswertung, CSV, Abrechnung je Kunde |
 | Steuer | EÜR nach Zahlungsdatum, Abschreibung, Bewirtung zu 70 %, Wächter für die Umsatzgrenzen |
 | Formulare | Editor mit Vorschau, eigene Formulare (Lieferschein, Wartungsprotokoll …), Briefpapier |
 | Aussehen | Farbschemata, eigene Farben, hell oder dunkel, je Zugang wählbar |

@@ -95,4 +95,4 @@ def add_months(d: date, months: int, anchor: int | None = None) -> date:
 def csv_cell(v) -> str:
     """Schutz vor Formel-Ausführung, wenn die Datei in Excel geöffnet wird."""
     s = "" if v is None else str(v)
-    return "'" + s if s[:1] in "=+@\t\r" or (s[:1] == "-" and not re.fullmatch(r"-[\d.,]+", s)) else s
+    return "'" + s if s and s[0] in "=+@\t\r" or (s[:1] == "-" and not re.fullmatch(r"-[\d.,]+", s)) else s

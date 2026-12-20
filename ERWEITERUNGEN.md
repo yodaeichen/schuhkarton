@@ -16,8 +16,7 @@ Ein Paket meldet sich über den Einstiegspunkt `schuhkarton.erweiterung` an. Ein
 Eigene Tabellen erben von `schuhkarton.models.Base` und werden beim Start angelegt. Installiert wird in dieselbe Umgebung:
 
 ```bash
-/opt/schuhkarton/venv/bin/pip install ./mein-paket
-systemctl restart schuhkarton
+schuhkarton-erweiterung /root/mein_paket-1.0.0-py3-none-any.whl
 ```
 
 ## Lizenzen einrichten (einmalig, durch den Herausgeber)
