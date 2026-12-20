@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.1
+
+Prüfschlüssel für Lizenzen hinterlegt.
+
 ## 0.6.0
 
 Befehl `schuhkarton-erweiterung` zum Installieren von Erweiterungen. Hinweis auf die Zeiterfassung für Unterstützer. Leere Felder in CSV-Dateien enthalten kein Hochkomma mehr.

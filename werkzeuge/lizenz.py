@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives import serialization as ser
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from schuhkarton import plus  # noqa: E402
+from schuhkarton import config, plus  # noqa: E402
 
 
 def load(path: str) -> Ed25519PrivateKey:
@@ -51,7 +51,11 @@ def main() -> None:
               f'LICENSE_PUBLIC_KEY = "{public_hex(key)}"')
     elif a.cmd == "ausstellen":
         lic = plus.License(secrets.token_hex(4), a.name, tuple(a.funktion or ["*"]), a.bis)
-        print(plus.sign(load(a.datei), lic))
+        key = load(a.datei)
+        if public_hex(key) != config.LICENSE_PUBLIC_KEY:
+            print("ACHTUNG: Dieser Schlüssel passt nicht zum Prüfschlüssel in schuhkarton/config.py. "
+                  "Schuhkarton wird die Lizenz ablehnen.", file=sys.stderr)
+        print(plus.sign(key, lic))
     else:
         print(plus.read(a.lizenz, public_hex(load(a.datei))))
 

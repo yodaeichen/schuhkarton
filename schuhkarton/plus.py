@@ -62,8 +62,12 @@ def read(key: str, public_hex: str | None = None) -> License:
     public_hex = config.LICENSE_PUBLIC_KEY if public_hex is None else public_hex
     if not public_hex:
         raise UserError("In dieser Version ist noch kein Prüfschlüssel für Lizenzen hinterlegt.")
+    key = "".join(key.split())
+    if len(key) == 64 and all(c in "0123456789abcdef" for c in key.lower()):
+        raise UserError("Das ist der öffentliche Prüfschlüssel, keine Lizenz. Eine Lizenz beginnt mit SK1 und wird mit "
+                        "„lizenz.py ausstellen“ erzeugt.")
     try:
-        prefix, body, sig = "".join(key.split()).split(".")
+        prefix, body, sig = key.split(".")
         if prefix != PREFIX:
             raise ValueError
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_hex)).verify(_unb64(sig), f"{prefix}.{body}".encode())
