@@ -34,14 +34,19 @@ PROXY=$(ask "IP-Adresse des Nginx Proxy Managers (leer lassen, wenn keiner davor
 whiptail --title "$TITLE" --yesno "Container $CTID ($NAME) auf $STORE anlegen?\n\nNetz: $NET\nProxy: ${PROXY:-keiner}\n2 Kerne, 1 GB RAM, 8 GB Platte, Debian 13" 14 72 || exit 1
 
 pveam update >/dev/null || true
-TPL=$(pveam available --section system | awk '/debian-13-standard/ {print $2}' | sort -V | tail -1)
-[ -n "$TPL" ] || TPL=$(pveam available --section system | awk '/debian-12-standard/ {print $2}' | sort -V | tail -1)
-[ -n "$TPL" ] || { echo "Keine Debian-Vorlage gefunden."; exit 1; }
+ARCH=$(dpkg --print-architecture)  # die Liste enthält Vorlagen für amd64 und arm64
+find_template() {  # $1 = Debian-Version; neueste Vorlage für die Architektur dieses Hosts
+  pveam available --section system | awk -v v="debian-$1-standard" -v a="_$ARCH." 'index($2, v) == 1 && index($2, a) {print $2}' \
+    | sort -V | tail -1
+}
+TPL=$(find_template 13)
+[ -n "$TPL" ] || TPL=$(find_template 12)
+[ -n "$TPL" ] || { echo "Keine Debian-Vorlage für $ARCH gefunden."; exit 1; }
 pveam list "$TPL_STORE" | grep -q "$TPL" || pveam download "$TPL_STORE" "$TPL"
 
 pct create "$CTID" "$TPL_STORE:vztmpl/$TPL" --hostname "$NAME" --cores 2 --memory 1024 --swap 512 \
   --rootfs "$STORE:8" --net0 "$NET" --unprivileged 1 --features nesting=1 --onboot 1 --timezone host
-pct start "$CTID"
+pct start "$CTID" || { echo "Container $CTID startet nicht. Einzelheiten: pct start $CTID --debug"; echo "Entfernen: pct destroy $CTID"; exit 1; }
 echo "Warte auf das Netzwerk ..."
 for _ in $(seq 30); do pct exec "$CTID" -- getent hosts deb.debian.org >/dev/null 2>&1 && break; sleep 2; done
 pct exec "$CTID" -- bash -c "apt-get update -qq && apt-get install -y -qq curl locales >/dev/null \
