@@ -36,6 +36,11 @@ else
   SRC="$APP/src"
 fi
 
+# GitHub liefert dieses Skript manchmal noch einige Minuten in alter Fassung aus. Immer mit der aus dem Projekt weitermachen.
+if [ "$SRC" = "$APP/src" ] && [ -z "${SK_REEXEC:-}" ]; then
+  SK_REEXEC=1 exec bash "$APP/src/install/install.sh"
+fi
+
 echo "Installiere Schuhkarton (1 bis 3 Minuten) ..."
 [ -d "$APP/venv" ] || python3 -m venv "$APP/venv"
 "$APP/venv/bin/pip" install -q --upgrade pip
@@ -102,6 +107,12 @@ set -a; . $CONF; set +a
 cd $DATA && exec runuser -u schuhkarton -- $APP/venv/bin/schuhkarton "\$@"
 EOF
 chmod 755 /usr/local/bin/schuhkarton
+cat > /usr/local/bin/schuhkarton-update <<EOF
+#!/bin/sh
+export LC_ALL=C.UTF-8
+exec bash $APP/src/install/install.sh
+EOF
+chmod 755 /usr/local/bin/schuhkarton-update
 systemctl daemon-reload
 systemctl enable -q schuhkarton.service
 systemctl enable -q --now schuhkarton-sicherung.timer
