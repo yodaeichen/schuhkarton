@@ -111,6 +111,7 @@ summary{cursor:pointer}.card>summary{font:600 1.1rem var(--head)}details[open].c
 
 .settings{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:1.75rem;align-items:start}.subnav{position:sticky;top:1.25rem}.subnav div{margin-bottom:1.1rem}.subnav span{display:block;font-size:.875rem;color:var(--muted);padding:0 .7rem .2rem}
 .subnav a{display:block;padding:.42rem .7rem;color:var(--ink);text-decoration:none;border-radius:.35rem;font-weight:500}.subnav a:hover{background:var(--soft)}.subnav a[aria-current]{background:var(--soft);color:var(--accent);font-weight:600}
+.btn.touch{display:none}@media (pointer:coarse),(max-width:48rem){.btn.touch{display:inline-block}}
 .label img{display:none}
 [data-theme=mbit] .box{padding-right:1rem}[data-theme=mbit] .box nav a{border-radius:.5rem}
 [data-theme=mbit] .label{border:1px solid var(--line);border-left:.3rem solid #1b5fa8;border-radius:.5rem;margin-right:0}

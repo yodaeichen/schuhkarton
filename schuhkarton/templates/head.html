@@ -1,5 +1,5 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f3f46">
-<link rel="icon" href="/static/icon.svg"><link rel="apple-touch-icon" href="/static/icon-192.png">
-<link rel="manifest" href="/static/manifest.webmanifest">
-<link rel="stylesheet" href="/static/app.css?v={{ version }}"><script src="/static/app.js?v={{ version }}" defer></script>
+<link rel="icon" href="/static/icon.svg">{% if 'apple-touch-icon' not in (head_extra or '') %}<link rel="apple-touch-icon" href="/static/icon-192.png">{% endif %}
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/static/app.css?v={{ version }}"><script src="/static/app.js?v={{ version }}" defer></script>{{ (head_extra or '')|safe }}

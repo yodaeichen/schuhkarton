@@ -1,29 +1,14 @@
-import hashlib
-import secrets
-
 from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
 from .. import config
 from ..models import BankTx, Contact, Expense
-from ..services import core, einvoice
+from ..services import core, receipts
 from ..services.reports import CATEGORIES
 from ..util import UserError, cents, day, dmy, money
 from ..web import DB, CurrentUser, Form, get_or_error, go, render, send_file, text, to_int
 
 router = APIRouter()
-
-
-def _suffix(data: bytes) -> str:
-    if data[:5] == b"%PDF-":
-        return ".pdf"
-    if data[:8] == b"\x89PNG\r\n\x1a\n":
-        return ".png"
-    if data[:3] == b"\xff\xd8\xff":
-        return ".jpg"
-    if data.lstrip(b"\xef\xbb\xbf \r\n\t")[:1] == b"<" and b"Invoice" in data[:4000] or b"CreditNote" in data[:4000]:
-        return ".xml"
-    raise UserError("Erlaubt sind PDF, JPG, PNG und E-Rechnungen als XML.")
 
 
 @router.get("/belege")
@@ -47,25 +32,8 @@ def upload(s: DB, user: CurrentUser, form: Form):
     files = [f for f in form.getlist("file") if hasattr(f, "file") and f.filename]
     if not files:
         raise UserError("Bitte mindestens eine Datei auswählen.")
-    e = None
     for f in files:
-        data = f.file.read(config.MAX_UPLOAD + 1)
-        if len(data) > config.MAX_UPLOAD:
-            raise UserError(f"{f.filename} ist größer als {config.MAX_UPLOAD // 1024 // 1024} MB.")
-        ext, sha = _suffix(data), hashlib.sha256(data).hexdigest()
-        dup = s.scalar(select(Expense).where(Expense.sha256 == sha, Expense.status != "storniert"))
-        if dup:
-            raise UserError(f"{f.filename} ist schon vorhanden ({dup.number or 'noch nicht gebucht'}, {dup.supplier or 'ohne Lieferant'}).")
-        folder = config.RECEIPTS / str(config.today().year)
-        folder.mkdir(parents=True, exist_ok=True)
-        name = f"{secrets.token_hex(12)}{ext}"
-        (folder / name).write_bytes(data)
-        e = Expense(file=f"belege/{folder.name}/{name}", file_name=f.filename[-150:], sha256=sha)
-        if info := einvoice.read(data, ext == ".pdf") if ext in (".pdf", ".xml") else None:
-            e.supplier, e.invoice_no, e.doc_date = info["supplier"][:200], info["invoice_no"][:100], info["doc_date"]
-            e.amount_cents, e.description = info["amount_cents"], info["description"]
-        s.add(e)
-        core.audit(s, user.name, "hochgeladen", "beleg", e.file_name, sha256=sha, e_rechnung=bool(info) if ext in (".pdf", ".xml") else False)
+        e = receipts.add(s, user.name, f.filename, f.file.read(config.MAX_UPLOAD + 1))
     if len(files) == 1:
         return go(f"/belege/{e.id}", "E-Rechnung ausgelesen, bitte prüfen" if e.invoice_no else "Beleg hochgeladen")
     return go("/belege?status=entwurf", f"{len(files)} Belege hochgeladen")

@@ -12,6 +12,12 @@ Ein Paket meldet sich über den Einstiegspunkt `schuhkarton.erweiterung` an. Ein
 | `r.router(router, schluessel)` | Seiten einbinden, Anmeldung und Lizenz werden geprüft |
 | `r.link(adresse, text, schluessel)` | Menüpunkt, nur mit Lizenz sichtbar |
 | `r.templates(ordner)` | eigene Vorlagen |
+| `r.settings_page(adresse, text, schluessel)` | Seite unter Einstellungen |
+| `r.setting(schluessel, vorgabe)` | eigener Wert in den Einstellungen |
+| `r.action(adresse, text, schluessel)` | Knopf auf der Übersicht, nur Handy und Tablet |
+| `r.job(funktion, minuten, schluessel)` | regelmäßige Aufgabe |
+| `r.head(funktion, schluessel)`, `r.manifest(funktion, schluessel)` | Seitenkopf und App-Manifest ergänzen |
+| `r.public(router)` | Adressen ohne Anmeldung, Prüfung liegt bei der Erweiterung |
 
 Eigene Tabellen erben von `schuhkarton.models.Base` und werden beim Start angelegt. Installiert wird in dieselbe Umgebung:
 

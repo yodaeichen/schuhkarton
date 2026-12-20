@@ -1,5 +1,6 @@
 import logging
 import threading
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -18,15 +19,20 @@ log = logging.getLogger("schuhkarton")
 
 
 def _background(stop: threading.Event) -> None:
-    """Legt stündlich fällige wiederkehrende Rechnungen als Entwurf an."""
+    """Legt stündlich fällige wiederkehrende Rechnungen als Entwurf an und startet Aufgaben der Erweiterungen."""
+    due = 0.0
     while True:
-        try:
-            with db.writer() as s:
-                run_recurring(s)
-                s.commit()
-        except Exception:
-            log.exception("Wiederkehrende Rechnungen: Lauf fehlgeschlagen")
-        if stop.wait(3600):
+        now = time.monotonic()
+        if now >= due:
+            due = now + 3600
+            try:
+                with db.writer() as s:
+                    run_recurring(s)
+                    s.commit()
+            except Exception:
+                log.exception("Wiederkehrende Rechnungen: Lauf fehlgeschlagen")
+        plus.run_jobs(now)
+        if stop.wait(30):
             return
 
 
@@ -47,6 +53,12 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 for module in (auth, dashboard, contacts, documents, formulare, expenses, bank, projects, reports, settings, sicherheit):
     app.include_router(module.router)
 plus.load(app)
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    with db.reader() as s:
+        return JSONResponse(plus.manifest(s), media_type="application/manifest+json")
 
 
 @app.middleware("http")

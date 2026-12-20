@@ -117,8 +117,8 @@ cat > /usr/local/bin/schuhkarton-erweiterung <<EOF
 #!/bin/sh
 # Installiert ein Erweiterungspaket (.whl) und startet den Dienst neu
 set -e
-[ -f "\$1" ] || { echo "Aufruf: schuhkarton-erweiterung PAKET.whl"; exit 1; }
-$APP/venv/bin/pip install -q --upgrade --force-reinstall --no-deps "\$1"
+[ -f "\$1" ] || { echo "Aufruf: schuhkarton-erweiterung PAKET.whl [WEITERES.whl]"; exit 1; }
+$APP/venv/bin/pip install -q --upgrade --force-reinstall --no-deps "\$@"
 systemctl restart schuhkarton.service
 echo "Installiert. Den Lizenzschlüssel trägst du unter Einstellungen, Erweiterungen ein."
 EOF

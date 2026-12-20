@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.7.0
+
+Neue Anschlüsse für Erweiterungen: Einstellungsseiten, regelmäßige Aufgaben, App-Manifest. Grundlage für App-Komfort und Belege per E-Mail.
+
 ## 0.6.1
 
 Prüfschlüssel für Lizenzen hinterlegt.

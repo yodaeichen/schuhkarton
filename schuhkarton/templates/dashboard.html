@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Übersicht{% endblock %}{% block main %}
-<div class="head"><h1>Übersicht</h1>{% if can_write %}<a class="btn" href="/belege#neu">Beleg ablegen</a><a class="btn primary" href="/dokumente/neu">Rechnung schreiben</a>{% endif %}</div>
+<div class="head"><h1>Übersicht</h1>{% if can_write %}{% for url, text in actions %}<a class="btn touch" href="{{ url }}">{{ text }}</a>{% endfor %}<a class="btn" href="/belege#neu">Beleg ablegen</a><a class="btn primary" href="/dokumente/neu">Rechnung schreiben</a>{% endif %}</div>
 {% if not user.has_2fa %}<div class="note"><p>Dein Zugang ist nur mit einem Passwort geschützt. <a href="/sicherheit">Zweiten Faktor einrichten</a></p></div>{% endif %}
 {% if missing %}<div class="note"><p>Bevor du die erste Rechnung schreibst, fehlt noch: {{ missing|join(', ') }}. <a href="/einstellungen">Jetzt ergänzen</a></p></div>{% endif %}
 {% if running %}<div class="card actions"><b class="big" data-since="{{ (now() - running.started_at).total_seconds()|int }}"></b><span>{{ running.project.name }}</span><a class="btn" href="/projekte/{{ running.project_id }}">Zur Stoppuhr</a></div>{% endif %}
