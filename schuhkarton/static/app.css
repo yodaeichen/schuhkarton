@@ -94,6 +94,9 @@ summary{cursor:pointer}.card>summary{font:600 1.1rem BarlowSC}details[open].card
 #toast{position:fixed;right:1.25rem;bottom:1.25rem;background:var(--ink);color:var(--paper);padding:.8rem 1.1rem;border-radius:.35rem;font-weight:500;z-index:9;max-width:calc(100vw - 2.5rem)}
 .gate{max-width:27rem;margin:8vh auto;padding:0 1.25rem}.gate .label{margin:0 0 1.25rem;border:1px solid var(--line);border-left:.75rem solid #d9b27c;padding:1rem 1.1rem}.gate .label b{font-size:1.6rem}
 
+.bulkbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:.4rem;padding:.75rem 1rem;margin-top:1rem}
+.bulkbar select,.bulkbar input{width:auto;margin:0}.bulkbar input{max-width:5.5rem}td input[type=checkbox],#all{width:1.15rem;height:1.15rem;vertical-align:-.2rem;margin-right:.6rem}
+
 @media (max-width:60rem){.cols{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:48rem){
 .shell{display:block}main{padding:1.1rem 1rem 6.5rem}h1{font-size:1.65rem}.head h1{flex:1 0 100%}
@@ -105,5 +108,5 @@ summary{cursor:pointer}.card>summary{font:600 1.1rem BarlowSC}details[open].card
 .line{grid-template-columns:1fr 1fr 1fr}.line>:first-child{grid-column:1/-1}.line output{padding-top:.4rem;grid-column:1/3;text-align:left}.line .x{margin:0;justify-self:end}
 table.stack thead{display:none}table.stack tr{display:grid;grid-template-columns:1fr auto;gap:.1rem .75rem;padding:.75rem 0;border-bottom:1px solid var(--line)}table.stack tr:last-child{border:0}table.stack td{border:0;padding:0}table.stack td:nth-child(even){text-align:right}table.stack td:empty{display:none}
 .filter{overflow-x:auto;flex-wrap:nowrap}.filter a{white-space:nowrap}.filter form{display:none}
-#toast{bottom:4.75rem;right:1rem;left:1rem}.paper{height:30rem}.bars{gap:.2rem}}
+.bulkbar{bottom:3.9rem}#toast{bottom:4.75rem;right:1rem;left:1rem}.paper{height:30rem}.bars{gap:.2rem}}
 @media print{.box,.tabbar,.head .btn{display:none}.shell{display:block}}

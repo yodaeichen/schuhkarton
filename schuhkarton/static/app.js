@@ -17,7 +17,7 @@ document.addEventListener("submit", async e => {
   if (f.method !== "post") return;
   e.preventDefault();
   const btn = e.submitter;
-  if (btn?.dataset.confirm && !confirm(btn.dataset.confirm)) return;
+  if (btn?.dataset.confirm && !confirm(btn.dataset.confirm.replace("{n}", $$("[name=id]:checked", f).length))) return;
   const data = new FormData(f);
   if (btn?.name) data.set(btn.name, btn.value);
   const all = $$("button", f); all.forEach(b => b.disabled = true);
@@ -93,6 +93,20 @@ if (cat) {
   show();
 }
 $$("[data-today]").forEach(b => b.addEventListener("click", () => { $(b.dataset.today).value = b.value; changed = true; }));
+
+/* Kontakte markieren */
+const bulk = $("#bulk");
+if (bulk && $("#all")) {
+  const boxes = $$("[name=id]", bulk), all = $("#all");
+  const count = () => {
+    const n = boxes.filter(b => b.checked).length;
+    $("#picked").textContent = n; $(".bulkbar").hidden = !n;
+    all.checked = n === boxes.length; all.indeterminate = n > 0 && n < boxes.length;
+  };
+  all.addEventListener("change", () => { boxes.forEach(b => b.checked = all.checked); count(); });
+  bulk.addEventListener("change", e => { if (e.target.name === "id") count(); });
+  count();
+}
 
 /* Laufende Stoppuhr */
 $$("[data-since]").forEach(el => {

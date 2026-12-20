@@ -52,7 +52,7 @@ Proxy Host auf `http://IP:8090` anlegen, SSL einschalten und unter „Advanced�
 1. Einstellungen, Firma: Anschrift, Steuernummer und IBAN eintragen.
 2. Einstellungen, Dokumente: Nummernformat anpassen und die letzte vergebene Nummer eintragen.
 3. Einstellungen, Steuer: den Vorjahresumsatz eintragen.
-4. Kontakte: CSV-Dateien des alten Programms einlesen, Kunden und Lieferanten nacheinander.
+4. Kontakte: CSV-Datei des alten Programms einlesen. Eine Spalte „Kontaktart“ trennt Kunden und Lieferanten.
 
 Am einfachsten ist der Wechsel zum Jahresanfang. Alte Rechnungen und Belege müssen im alten Programm oder als Export aufbewahrt werden.
 

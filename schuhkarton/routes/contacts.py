@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 from sqlalchemy import func, or_, select
 
 from .. import config
-from ..models import Article, Contact, Document, Project
+from ..models import Article, Contact, Document, Project, Recurring
 from ..services import core
 from ..services.bank import _decode
 from ..services.einvoice import UNITS
@@ -20,8 +20,9 @@ FIELDS = ("company first_name last_name street zip city country email phone vat_
 KINDS = {"kunde": "Kunde", "lieferant": "Lieferant", "beides": "Kunde und Lieferant"}
 # Zielfeld: (Bezeichnung, erkannte Überschriften ohne Sonderzeichen). Reihenfolge = Reihenfolge der Erkennung.
 COLUMNS = {
-    "number": ("Kunden- oder Lieferantennummer", ("kundennummer", "kundennr", "kdnr", "lieferantennummer", "lieferantennr",
-                                                  "kontaktnummer", "nummer", "nr")),
+    "kind": ("Kontaktart (Kunde oder Lieferant)", ("kontaktart", "kontakttyp", "typ", "art")),
+    "number": ("Kundennummer", ("kundennummer", "kundennr", "kdnr", "kontaktnummer", "nummer", "nr")),
+    "supplier_no": ("Lieferantennummer", ("lieferantennummer", "lieferantennr")),
     "first_name": ("Vorname", ("vorname",)),
     "last_name": ("Nachname", ("nachname", "familienname")),
     "company": ("Firma oder Name", ("firma", "firmenname", "unternehmen", "unternehmensname", "kunde", "lieferant", "name")),
@@ -62,6 +63,13 @@ def _guess(head: list[str]) -> dict[str, int]:
                     used.add(hit)
                     break
     return out
+
+
+def _kind(value: str) -> str | None:
+    """Kunde, Kund:in, Lieferant, Lieferant:innen, Kunde/Lieferant ... None = nicht erkannt"""
+    t = _plain(value)
+    customer, supplier = "kund" in t or "debitor" in t, "lieferant" in t or "kreditor" in t
+    return "beides" if customer and supplier else "kunde" if customer else "lieferant" if supplier else None
 
 
 def _table(data: bytes) -> list[list[str]]:
@@ -116,8 +124,14 @@ def new(request: Request, s: DB, user: CurrentUser):
 @router.get("/kontakte/import/{token}")
 def import_preview(request: Request, s: DB, user: CurrentUser, token: str, art: str = "kunde"):
     rows = _table(_upload(token).read_bytes())
-    return render(request, s, "contacts_import.html", token=token, head=rows[0], sample=rows[1:6], count=len(rows) - 1,
-                  columns=COLUMNS, guess=_guess(rows[0]), KINDS=KINDS, art=art)
+    guess, found = _guess(rows[0]), {}
+    if "kind" in guess:
+        i = guess["kind"]
+        for r in rows[1:]:
+            k = KINDS.get(_kind(r[i]) if i < len(r) else None, "nicht erkannt")
+            found[k] = found.get(k, 0) + 1
+    return render(request, s, "contacts_import.html", token=token, found=found, head=rows[0], sample=rows[1:6], count=len(rows) - 1,
+                  columns=COLUMNS, guess=guess, KINDS=KINDS, art=art)
 
 
 @router.get("/kontakte/{id_}")
@@ -153,8 +167,8 @@ def import_upload(s: DB, user: CurrentUser, form: Form):
 def import_run(s: DB, user: CurrentUser, form: Form, token: str):
     path = _upload(token)
     rows = _table(path.read_bytes())
-    kind = text(form, "kind")
-    if kind not in KINDS:
+    default = text(form, "kind")
+    if default not in KINDS:
         raise UserError("Bitte auswählen, ob es Kunden oder Lieferanten sind.")
     idx = {f: to_int(text(form, f"col_{f}"), "Spalte", 0, len(rows[0]) - 1) for f in COLUMNS if text(form, f"col_{f}")}
     if not {"company", "last_name"} & idx.keys():
@@ -170,6 +184,7 @@ def import_run(s: DB, user: CurrentUser, form: Form, token: str):
         if not any(v.get(k) for k in ("company", "last_name", "first_name")):
             skipped += 1
             continue
+        kind = _kind(v.get("kind", "")) or default
         c = Contact(kind=kind)
         try:
             _fill(c, v)
@@ -183,7 +198,7 @@ def import_run(s: DB, user: CurrentUser, form: Form, token: str):
             else:
                 skipped += 1
             continue
-        c.number = v.get("number", "")
+        c.number = v.get("number") or v.get("supplier_no", "")
         if not c.number or c.number in numbers:
             renumbered += bool(c.number)
             c.number = _number(s)
@@ -192,10 +207,52 @@ def import_run(s: DB, user: CurrentUser, form: Form, token: str):
         s.add(c)
         s.flush()
         new += 1
-    core.audit(s, user.name, "importiert", "kontakt", "", art=kind, neu=new, zusammengefuehrt=merged, uebersprungen=skipped)
+    core.audit(s, user.name, "importiert", "kontakt", "", neu=new, zusammengefuehrt=merged, uebersprungen=skipped)
     path.unlink(missing_ok=True)
     msg = f"{new} neu, {merged} als Kunde und Lieferant zusammengeführt, {skipped} übersprungen"
     return go("/kontakte", msg + (f", {renumbered} mit neuer Nummer" if renumbered else ""))
+
+
+@router.post("/kontakte/auswahl")
+def bulk(s: DB, user: CurrentUser, form: Form):
+    ids = {to_int(i) for i in form.getlist("id")}
+    contacts = [c for c in s.scalars(select(Contact)) if c.id in ids]
+    if not contacts:
+        raise UserError("Bitte zuerst Kontakte markieren.")
+    action, n, numbers = text(form, "action"), len(contacts), [c.number for c in contacts]
+    if action == "loeschen":
+        used = set()
+        for model in (Document, Project, Recurring):
+            used |= set(s.scalars(select(model.contact_id).distinct()))
+        keep = [c for c in contacts if c.id in used]
+        for c in contacts:
+            if c.id not in used:
+                s.delete(c)
+        numbers, msg = [c.number for c in contacts if c.id not in used], f"{n - len(keep)} gelöscht"
+        if keep:
+            msg += f", {len(keep)} behalten, weil es dazu Dokumente oder Projekte gibt. Diese kannst du archivieren"
+    elif action in ("archiv", "aktiv"):
+        for c in contacts:
+            c.archived = action == "archiv"
+        msg = f"{n} archiviert" if action == "archiv" else f"{n} wieder aktiv"
+    elif action == "art":
+        kind = text(form, "new_kind")
+        if kind not in KINDS:
+            raise UserError("Bitte eine Art auswählen.")
+        for c in contacts:
+            c.kind = kind
+        msg = f"{n} geändert auf {KINDS[kind]}"
+    elif action == "ziel":
+        raw = text(form, "new_days")
+        days = to_int(raw, "Zahlungsziel", 0, 365) if raw else None
+        for c in contacts:
+            c.payment_days = days
+        msg = f"Zahlungsziel bei {n} geändert"
+    else:
+        raise UserError("Diese Aktion gibt es nicht.")
+    if numbers:
+        core.audit(s, user.name, f"Auswahl: {action}", "kontakt", "", nummern=numbers)
+    return go(f"/kontakte?art={text(form, 'art', 20) if text(form, 'art', 20) in ('kunde', 'lieferant', 'archiv') else ''}", msg)
 
 
 @router.post("/kontakte/{id_}")

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.2
+
+Import erkennt die Kontaktart je Zeile. Mehrere Kontakte markieren, ändern, archivieren oder löschen.
+
 ## 0.2.1
 
 Kontakte aus CSV mit Vorschau und Spaltenzuordnung, getrennt nach Kunden und Lieferanten. Installer verbessert.
