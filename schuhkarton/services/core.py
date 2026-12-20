@@ -28,7 +28,7 @@ DEFAULTS = {
     "mail_mahnung": "Guten Tag,\n\nzur Rechnung {nummer} konnten wir noch keinen vollständigen Zahlungseingang feststellen. Die Einzelheiten finden Sie im Anhang.\n\nMit freundlichen Grüßen\n{firma}",
     "smtp_host": "", "smtp_port": "587", "smtp_user": "", "smtp_password": "", "smtp_from": "", "smtp_bcc": "",
     "smtp_security": "starttls",
-    "sponsor": "", "license_key": "",
+    "sponsor": "",
     "require_2fa": "", "trusted_proxy": "", "letterhead1": "", "letterhead2": "", "look": "", "setup_done": "",
 }
 

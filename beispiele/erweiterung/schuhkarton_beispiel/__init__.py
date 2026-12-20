@@ -1,4 +1,4 @@
-"""Beispiel für eine Bezahlfunktion: Jahresvergleich der EÜR."""
+"""Beispiel für eine Erweiterung: Jahresvergleich der EÜR."""
 from pathlib import Path
 
 from fastapi import APIRouter, Request

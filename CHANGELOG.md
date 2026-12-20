@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.7.1
+
+Alle Erweiterungen sind für alle frei, Lizenzschlüssel entfallen. Unterstützung über GitHub Sponsors ist freiwillig und ohne Gegenleistung.
+
 ## 0.7.0
 
 Neue Anschlüsse für Erweiterungen: Einstellungsseiten, regelmäßige Aufgaben, App-Manifest. Grundlage für App-Komfort und Belege per E-Mail.
