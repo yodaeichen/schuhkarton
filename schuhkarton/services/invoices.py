@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..models import Contact, Document, Dunning, Line, Payment, Project, Recurring, TimeEntry
 from ..util import UserError, add_months, dmy, hours, line_total, money
-from . import einvoice, pdf
+from . import einvoice, forms, pdf
 from .core import audit, check_open, next_number, settings
 
 LABEL = {"angebot": "Angebot", "rechnung": "Rechnung", "storno": "Stornorechnung"}
@@ -37,6 +37,14 @@ def set_lines(doc: Document, rows: list[dict]) -> None:
     doc.total_cents = sum(x.total_cents for x in doc.lines)
 
 
+def new_form(s: Session, form, contact: Contact, **kw) -> Document:
+    """Neues Dokument aus einem eigenen Formular."""
+    doc = Document(**({"kind": "formular", "form": form, "contact": contact, "contact_id": contact.id,
+                       "doc_date": config.today(), "buyer_ref": contact.buyer_ref} | kw))
+    s.add(doc)
+    return doc
+
+
 def rows_of(doc: Document, sign: int = 1) -> list[dict]:
     return [{"name": x.name, "description": x.description, "qty": str(sign * x.quantity), "unit": x.unit,
              "price_cents": x.price_cents} for x in doc.lines]
@@ -61,6 +69,10 @@ def _store(name: str, year: int, data: bytes) -> tuple[str, str]:
 
 
 def check_ready(s: Session, doc: Document) -> None:
+    if doc.kind == "formular":
+        if not doc.contact.name:
+            raise UserError("Beim Kunden fehlt der Name.")
+        return
     c, missing = settings(s), []
     if not (c["company"] or c["owner"]) or not c["street"] or not c["zip"] or not c["city"]:
         missing.append("deine vollständige Anschrift (Einstellungen)")
@@ -95,11 +107,13 @@ def finalize(s: Session, doc: Document, user: str) -> None:
     doc.seller_json = json.dumps(seller_data(s), ensure_ascii=False)
     doc.buyer_json = json.dumps(buyer_data(doc.contact), ensure_ascii=False)
     with s.no_autoflush:
-        kind = "angebot" if doc.kind == "angebot" else "rechnung"  # Storno im Nummernkreis der Rechnungen
-        doc.number = next_number(s, kind, doc.doc_date.year)
-        title = f"{LABEL[doc.kind]} {doc.number}"
-        data = pdf.render(doc)
-        if doc.kind != "angebot":
+        if doc.kind == "formular":
+            doc.number = next_number(s, f"form{doc.form_id}", doc.doc_date.year, doc.form.number_format)
+        else:  # Storno läuft im Nummernkreis der Rechnungen
+            doc.number = next_number(s, "angebot" if doc.kind == "angebot" else "rechnung", doc.doc_date.year)
+        title = f"{doc.label} {doc.number}"
+        data = pdf.render(doc, forms.layout(s, doc))
+        if doc.is_invoice:
             data = einvoice.embed(data, einvoice.build_xml(doc), title, json.loads(doc.seller_json)["name"])
         doc.file, doc.sha256 = _store(f"{doc.number}.pdf", doc.doc_date.year, data)
         doc.status = "offen"
@@ -127,7 +141,7 @@ def cancel(s: Session, doc: Document, user: str) -> Document:
 
 
 def pay(s: Session, doc: Document, user: str, day: date, amount: int, method: str = "Überweisung") -> Payment:
-    if not doc.finalized_at or doc.kind == "angebot" or doc.status == "storniert":
+    if not doc.finalized_at or not doc.is_invoice or doc.status == "storniert":
         raise UserError("Auf dieses Dokument kann keine Zahlung gebucht werden.")
     if amount == 0 or (amount > 0) != (doc.kind == "rechnung"):
         raise UserError("Auf eine Rechnung gehört ein positiver Betrag, auf ein Storno eine Erstattung (negativ).")
@@ -162,7 +176,7 @@ def dun(s: Session, doc: Document, user: str, fee: int = 0) -> Dunning:
     d = Dunning(document=doc, level=min(len(doc.dunnings) + 1, 3), day=t, due_date=t + timedelta(days=7), fee_cents=fee)
     s.add(d)
     s.flush()
-    d.file, sha = _store(f"{doc.number}-Mahnung-{len(doc.dunnings)}.pdf", t.year, pdf.render(doc, dunning=d))
+    d.file, sha = _store(f"{doc.number}-Mahnung-{len(doc.dunnings)}.pdf", t.year, pdf.render(doc, forms.layout(s, kind="mahnung"), dunning=d))
     audit(s, user, DUNNING[d.level], "rechnung", doc.number, offen=money(doc.open_cents), sha256=sha)
     return d
 

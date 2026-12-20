@@ -35,6 +35,7 @@ class User(Base):
     password: Mapped[str]
     role: Mapped[str] = mapped_column(default="bearbeiten")  # admin, bearbeiten, lesen
     active: Mapped[bool] = mapped_column(default=True)
+    look: Mapped[str] = mapped_column(Text, default="", server_default="")  # Farbschema, leer = Vorgabe
 
 
 class LoginSession(Base):
@@ -114,11 +115,22 @@ class TimeEntry(Base):
     user: Mapped[User] = relationship()
 
 
+class Form(Base):
+    """Aufbau eines Formulars. key = angebot, rechnung, storno, mahnung; eigene Formulare haben keinen."""
+    __tablename__ = "form"
+    id: Mapped[int] = pk()
+    key: Mapped[str | None] = mapped_column(unique=True)
+    name: Mapped[str]
+    number_format: Mapped[str] = mapped_column(default="")
+    layout_json: Mapped[str] = mapped_column(Text)
+    archived: Mapped[bool] = mapped_column(default=False)
+
+
 class Document(Base):
-    """Angebot, Rechnung oder Stornorechnung."""
+    """Angebot, Rechnung, Stornorechnung oder ausgefülltes eigenes Formular."""
     __tablename__ = "document"
     id: Mapped[int] = pk()
-    kind: Mapped[str]                                        # angebot, rechnung, storno
+    kind: Mapped[str]                                        # angebot, rechnung, storno, formular
     status: Mapped[str] = mapped_column(default="entwurf")   # entwurf, offen, angenommen, abgelehnt, storniert
     number: Mapped[str | None] = mapped_column(unique=True)
     contact_id: Mapped[int] = mapped_column(ForeignKey("contact.id"))
@@ -140,6 +152,9 @@ class Document(Base):
     file: Mapped[str] = mapped_column(default="")
     sha256: Mapped[str] = mapped_column(default="")
     sent_at: Mapped[datetime | None]
+    form_id: Mapped[int | None] = mapped_column(ForeignKey("form.id"))
+    fields_json: Mapped[str] = mapped_column(Text, default="", server_default="")  # Werte der Eingabefelder
+    form: Mapped[Form | None] = relationship()
     contact: Mapped[Contact] = relationship()
     project: Mapped[Project | None] = relationship()
     ref: Mapped["Document | None"] = relationship(remote_side=[id])
@@ -149,12 +164,21 @@ class Document(Base):
     dunnings: Mapped[list["Dunning"]] = relationship(back_populates="document", order_by="Dunning.id")
 
     @property
+    def is_invoice(self) -> bool:
+        return self.kind in ("rechnung", "storno")
+
+    @property
+    def label(self) -> str:
+        return {"angebot": "Angebot", "rechnung": "Rechnung", "storno": "Stornorechnung"}.get(self.kind) or (
+            self.form.name if self.form else "Formular")
+
+    @property
     def paid_cents(self) -> int:
         return sum(p.amount_cents for p in self.payments if not p.voided)
 
     @property
     def open_cents(self) -> int:
-        if self.kind == "angebot" or not self.finalized_at or self.status == "storniert":
+        if not self.is_invoice or not self.finalized_at or self.status == "storniert":
             return 0
         if self.kind == "storno":  # nur bereits Gezahltes muss zurück
             return -(self.ref.paid_cents if self.ref else 0) - self.paid_cents
@@ -162,6 +186,8 @@ class Document(Base):
 
     def state(self, today: date) -> str:
         """Anzeigestatus: was auf dem Stempel steht."""
+        if self.kind == "formular":
+            return {"offen": "fertig", "storniert": "ungültig"}.get(self.status, self.status)
         if self.kind == "angebot" or self.status in ("entwurf", "storniert"):
             if self.kind == "angebot" and self.status == "offen" and self.due_date and self.due_date < today:
                 return "abgelaufen"

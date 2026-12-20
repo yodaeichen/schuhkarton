@@ -3,7 +3,7 @@ import re
 from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
-from .. import config, plus
+from .. import config, plus, theme
 from ..models import Counter, User
 from ..security import close_sessions, hash_password, verify_password
 from ..services import core, mail
@@ -31,7 +31,7 @@ def _iban_ok(iban: str) -> bool:
 def page(request: Request, s: DB, user: CurrentUser, teil: str = "firma"):
     year = config.today().year
     last = {k: (c.last if (c := s.get(Counter, (k, year))) else 0) for k in ("rechnung", "angebot", "beleg")}
-    return render(request, s, "settings.html", teil=teil, last=last, year=year, lic=plus.current(s),
+    return render(request, s, "settings.html", THEMES=theme.THEMES, MODES=theme.MODES, teil=teil, last=last, year=year, lic=plus.current(s),
                   features=[(f, plus.unlocked(s, f.key)) for f in plus.registry.features.values()],
                   users=list(s.scalars(select(User).order_by(User.name))) if user.role == "admin" else [])
 
@@ -88,6 +88,20 @@ def tax(s: DB, user: Admin, form: Form):
     if old != new["locked_until"]:
         core.audit(s, user.name, "Abschluss geändert", "einstellungen", "", von=old, auf=new["locked_until"])
     return go("/einstellungen?teil=steuer", "Gespeichert")
+
+
+@router.post("/einstellungen/aussehen")
+def look(s: DB, user: CurrentUser, form: Form):
+    if form.get("reset"):
+        user.look = ""
+        return go("/einstellungen?teil=aussehen", "Es gilt wieder die Vorgabe")
+    value = theme.check(text(form, "theme"), text(form, "mode"), text(form, "box"), text(form, "accent"))
+    if form.get("default") and user.role == "admin":
+        core.save_settings(s, {"look": value})
+        user.look = ""
+    else:
+        user.look = value
+    return go("/einstellungen?teil=aussehen", "Aussehen gespeichert")
 
 
 @router.post("/einstellungen/lizenz")

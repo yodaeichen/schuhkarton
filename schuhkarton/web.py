@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.datastructures import FormData
 
-from . import __version__, config, db, plus
+from . import __version__, config, db, plus, theme
 from .models import LoginSession, User
 from .security import token_hash
 from .services import core
@@ -55,7 +55,8 @@ def _user(request: Request, s: DB) -> User:
     if not row or row.expires < config.now() or not row.user.active:
         raise NeedLogin
     request.state.user, request.state.csrf = row.user, row.csrf
-    if request.method not in SAFE and row.user.role == "lesen" and request.url.path != "/abmelden":
+    if request.method not in SAFE and row.user.role == "lesen" and request.url.path not in (
+            "/abmelden", "/einstellungen/aussehen", "/einstellungen/passwort"):
         raise UserError("Dein Zugang darf nur lesen.")
     return row.user
 
@@ -92,8 +93,10 @@ Form = Annotated[FormData, Depends(_form, scope="function")]
 
 def render(request: Request, s: Session, name: str, **ctx):
     user = getattr(request.state, "user", None)
+    cfg = core.settings(s)
+    look = theme.parse((user.look if user else "") or cfg["look"])
     return templates.TemplateResponse(request, name, {
-        "user": user, "csrf": getattr(request.state, "csrf", ""), "cfg": core.settings(s),
+        "look": look, "look_css": theme.css(look), "user": user, "csrf": getattr(request.state, "csrf", ""), "cfg": cfg,
         "can_write": bool(user) and user.role != "lesen", "extras": plus.menu(s) if user else [], **ctx})
 
 

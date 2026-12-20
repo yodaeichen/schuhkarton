@@ -108,6 +108,103 @@ if (bulk && $("#all")) {
   count();
 }
 
+/* Farbschema: sofort zeigen, gespeichert wird erst mit dem Knopf */
+$("#look")?.addEventListener("input", e => {
+  const f = e.currentTarget, root = document.documentElement, t = f.theme.value;
+  root.dataset.theme = t; root.dataset.mode = f.mode.value; $("#own").hidden = t !== "eigen";
+  const own = {"--lbox": f.box.value, "--dbox": f.box.value, "--laccent": f.accent.value, "--daccent": f.accent.value};
+  for (const [k, v] of Object.entries(own)) t === "eigen" ? root.style.setProperty(k, v) : root.style.removeProperty(k);
+  if (t === "eigen") {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(f.box.value.slice(i, i + 2), 16));
+    const on = r * .3 + g * .59 + b * .11 > 140 ? "#101619" : "#ffffff";
+    root.style.setProperty("--lonbox", on); root.style.setProperty("--donbox", on);
+  } else ["--lonbox", "--donbox"].forEach(k => root.style.removeProperty(k));
+});
+
+/* Formular-Editor */
+const des = $("#designer");
+if (des) {
+  const m = JSON.parse(des.dataset.model), lay = m.layout, list = $("#blocks"), pick = $("#addblock");
+  let timer, run = 0, drag = null;
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  const refresh = () => {
+    des.elements.layout.value = JSON.stringify(lay); clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const id = ++run, box = $("#preview"), err = $("#perr"), data = new FormData(des);
+      if ($("#level")) data.set("level", $("#level").value);
+      box.classList.add("busy");
+      try {
+        const r = await fetch("/formulare/vorschau/" + des.dataset.key, {method: "POST", body: data, headers: {Accept: "application/json"}});
+        const j = await r.json();
+        if (id !== run) return;
+        err.hidden = r.ok; err.textContent = j.error || "";
+        if (r.ok) box.replaceChildren(...j.pages.map((src, i) => el("img", {src, alt: `Seite ${i + 1}`})));
+      } catch { if (id === run) { err.hidden = false; err.textContent = "Die Vorschau konnte nicht geladen werden."; } }
+      if (id === run) box.classList.remove("busy");
+    }, 450);
+  };
+  const touch = () => { changed = true; refresh(); };
+  const input = (label, get, set, area) => {
+    const i = el(area ? "textarea" : "input", {value: get || ""}); i.addEventListener("input", () => { set(i.value); touch(); });
+    return el("label", {}, label, i);
+  };
+  const check = (label, on, set) => {
+    const i = el("input", {type: "checkbox", checked: on}); i.addEventListener("change", () => { set(i.checked); touch(); });
+    return el("label", {}, i, label);
+  };
+  const body = b => {
+    const o = [];
+    if (b.type === "titel" && des.dataset.key !== "storno") o.push(input("Überschrift, leer für den Namen des Formulars", b.text, v => b.text = v));
+    if (b.type === "text") o.push(input("Text", b.text, v => b.text = v, true), el("div", {className: "checks"}, check("Fett", b.bold, v => b.bold = v), check("Klein", b.small, v => b.small = v)));
+    if (b.type === "positionen") o.push(el("div", {className: "checks"}, ...Object.entries(m.columns).filter(([k]) => !m.fixedCols || k === "pos").map(([k, t]) =>
+      check(t, b.cols.includes(k), on => b.cols = on ? [...b.cols, k] : b.cols.filter(c => c !== k)))));
+    if (b.type === "feld") {
+      const s = el("select", {}, ...Object.entries(m.kinds).map(([k, t]) => el("option", {value: k, textContent: t, selected: k === b.kind})));
+      s.addEventListener("change", () => { b.kind = s.value; touch(); });
+      o.push(input("Bezeichnung", b.label, v => b.label = v), el("label", {}, "Art", s));
+    }
+    if (b.type === "unterschrift") o.push(input("Links", b.left, v => b.left = v), input("Rechts", b.right, v => b.right = v));
+    if (b.type === "abstand") o.push(input("Höhe in mm", String(b.mm), v => b.mm = Number(v) || 10));
+    if (b.type === "mahntext") ["Zahlungserinnerung", "1. Mahnung", "2. Mahnung"].forEach((t, i) => o.push(input(t, b.texts[i], v => b.texts[i] = v, true)));
+    return o;
+  };
+  const move = (from, to) => { if (to < 0 || to >= lay.blocks.length) return; lay.blocks.splice(to, 0, lay.blocks.splice(from, 1)[0]); draw(); touch(); };
+  const draw = () => {
+    list.replaceChildren(...lay.blocks.map((b, i) => {
+      const def = m.blocks[b.type], btn = (t, label, fn, off) => { const x = el("button", {type: "button", textContent: t, disabled: !!off, title: label}); x.setAttribute("aria-label", `${def.title}: ${label}`); x.addEventListener("click", fn); return x; };
+      const name = el("b", {textContent: b.type === "feld" && b.label ? `Feld: ${b.label}` : def.title});
+      const li = el("li", {className: "blk"}, el("div", {className: "bar"}, name, btn("↑", "nach oben", () => move(i, i - 1), !i), btn("↓", "nach unten", () => move(i, i + 1), i === lay.blocks.length - 1),
+        ...(def.required ? [] : [btn("✕", "entfernen", () => { lay.blocks.splice(i, 1); draw(); touch(); })])));
+      const parts = body(b); if (parts.length) li.append(el("div", {className: "body"}, ...parts));
+      name.draggable = true;
+      name.addEventListener("dragstart", e => { drag = i; li.classList.add("drag"); e.dataTransfer.setData("text/plain", ""); e.dataTransfer.setDragImage(li, 10, 10); });
+      name.addEventListener("dragend", () => { drag = null; draw(); });
+      li.addEventListener("dragover", e => { if (drag !== null) { e.preventDefault(); li.classList.add("target"); } });
+      li.addEventListener("dragleave", () => li.classList.remove("target"));
+      li.addEventListener("drop", e => { if (drag === null) return; e.preventDefault(); const from = drag; move(from, from < i ? i - 1 : i); });
+      return li;
+    }));
+    const have = new Set(lay.blocks.map(b => b.type)), free = Object.entries(m.blocks).filter(([t, d]) => d.many || !have.has(t));
+    pick.replaceChildren(...free.map(([t, d]) => el("option", {value: t, textContent: d.title})));
+  };
+  $("#addbtn").addEventListener("click", () => {
+    const t = pick.value; if (!t) return;
+    const id = () => Math.random().toString(36).slice(2, 10);
+    lay.blocks.push({type: t, ...({positionen: {cols: Object.keys(m.columns)}, feld: {id: id(), label: "Neues Feld", kind: "text"}, text: {text: ""}, unterschrift: {left: "Ort, Datum", right: "Unterschrift"}, abstand: {mm: 10}, mahntext: {texts: [...m.mahntext]}}[t] || {})});
+    draw(); touch(); list.lastElementChild.querySelector("input,textarea")?.focus();
+  });
+  const color = $("[data-s=accent]"), own = $("#ownaccent");
+  own.checked = !!lay.style.accent; color.value = lay.style.accent || "#0f5c63"; color.hidden = !own.checked;
+  own.addEventListener("change", () => { color.hidden = !own.checked; lay.style.accent = own.checked ? color.value : ""; touch(); });
+  $$("[data-s]").forEach(i => {
+    const k = i.dataset.s, box = i.type === "checkbox";
+    if (k !== "accent") box ? i.checked = !!lay.style[k] : i.value = lay.style[k];
+    i.addEventListener("input", () => { lay.style[k] = box ? i.checked : i.value; touch(); });
+  });
+  $("#level")?.addEventListener("change", refresh);
+  draw(); refresh();
+}
+
 /* Laufende Stoppuhr */
 $$("[data-since]").forEach(el => {
   const t0 = Date.now() - Number(el.dataset.since) * 1000;

@@ -28,7 +28,8 @@ DEFAULTS = {
     "mail_mahnung": "Guten Tag,\n\nzur Rechnung {nummer} konnten wir noch keinen vollständigen Zahlungseingang feststellen. Die Einzelheiten finden Sie im Anhang.\n\nMit freundlichen Grüßen\n{firma}",
     "smtp_host": "", "smtp_port": "587", "smtp_user": "", "smtp_password": "", "smtp_from": "", "smtp_bcc": "",
     "smtp_security": "starttls",
-    "sponsor": "", "license_key": "", "setup_done": "",
+    "sponsor": "", "license_key": "",
+    "letterhead1": "", "letterhead2": "", "look": "", "setup_done": "",
 }
 
 def settings(s: Session) -> dict[str, str]:
@@ -57,14 +58,14 @@ def check_format(fmt: str) -> str:
     return fmt
 
 
-def next_number(s: Session, kind: str, year: int) -> str:
+def next_number(s: Session, kind: str, year: int, fmt: str = "") -> str:
     c = s.get(Counter, (kind, year))
     if c is None:
         c = Counter(kind=kind, year=year, last=0)
         s.add(c)
     c.last += 1
     s.flush()
-    return format_number(settings(s)[f"fmt_{kind}"], year, c.last)
+    return format_number(fmt or settings(s)[f"fmt_{kind}"], year, c.last)
 
 
 def audit(s: Session, user: str, action: str, entity: str, entity_id="", **details) -> None:

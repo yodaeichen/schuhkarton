@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.0
+
+Formular-Editor mit Vorschau für Angebot, Rechnung, Storno und Mahnung. Eigene Formulare wie Lieferschein oder Wartungsprotokoll mit Eingabefeldern. Briefpapier. Farbschemata und heller oder dunkler Modus je Zugang.
+
 ## 0.2.4
 
 Neuer Befehl `schuhkarton-update`. Das Installationsskript arbeitet immer mit der aktuellen Fassung aus dem Projekt.

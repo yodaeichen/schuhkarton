@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import __version__, config
 from ..db import snapshot
-from ..models import (Article, Audit, BankTx, Contact, Document, Dunning, Expense, Line, Payment, Project, TimeEntry)
+from ..models import (Article, Audit, BankTx, Contact, Document, Dunning, Expense, Form, Line, Payment, Project, TimeEntry)
 from ..util import csv_cell, plain
 from .core import verify_audit
 
@@ -40,7 +40,7 @@ def build(s: Session, with_db: bool) -> Path:
     out = Path(tempfile.mkstemp(suffix=".zip", dir=config.DATA)[1])
     bad = verify_audit(s)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for m in (Contact, Article, Project, TimeEntry, Document, Line, Payment, Dunning, Expense, BankTx, Audit):
+        for m in (Contact, Article, Project, TimeEntry, Form, Document, Line, Payment, Dunning, Expense, BankTx, Audit):
             z.writestr(f"daten/{m.__tablename__}.csv", table(s, m))
         for folder in (config.ARCHIVE, config.RECEIPTS):
             for f in sorted(folder.rglob("*")):
@@ -50,8 +50,8 @@ def build(s: Session, with_db: bool) -> Path:
             with tempfile.TemporaryDirectory(dir=config.DATA) as tmp:
                 snapshot(Path(tmp) / "db")
                 z.write(Path(tmp) / "db", config.DB_FILE.name)
-            for f in config.DATA.glob("logo.*"):
-                z.write(f, f.name)
+            for f in [*config.DATA.glob("logo.*"), *config.DATA.glob("briefpapier/*")]:
+                z.write(f, f.relative_to(config.DATA))
         z.writestr("LIESMICH.txt", README.format(
             version=__version__, now=config.now(),
             db="schuhkarton.db  Datenbank (enthält Zugangsdaten, sicher verwahren)\n" if with_db else "",

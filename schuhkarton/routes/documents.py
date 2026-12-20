@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from fastapi import APIRouter, Request
@@ -5,13 +6,13 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from .. import config
-from ..models import Article, Contact, Document, Dunning, Payment, Project, Recurring, TimeEntry
-from ..services import core, einvoice, invoices, mail, pdf
+from ..models import Article, Contact, Document, Dunning, Form as FormRow, Payment, Project, Recurring, TimeEntry
+from ..services import core, einvoice, forms, invoices, mail, pdf
 from ..util import UserError, cents, day, dmy, money, number
 from ..web import DB, CurrentUser, Form, get_or_error, go, render, send_file, text, to_int
 
 router = APIRouter()
-PATH = {"angebot": "angebote", "rechnung": "rechnungen", "storno": "rechnungen"}
+PATH = {"angebot": "angebote", "rechnung": "rechnungen", "storno": "rechnungen", "formular": "formulare"}
 
 
 def url(d: Document) -> str:
@@ -50,14 +51,21 @@ def quotes_list(request: Request, s: DB, user: CurrentUser, q: str = "", status:
 
 
 def _editor(request, s, d: Document):
-    return render(request, s, "doc_edit.html", d=d, units=list(einvoice.UNITS),
+    lay = forms.layout(s, d)
+    return render(request, s, "doc_edit.html", d=d, fields=forms.fields(lay), values=json.loads(d.fields_json or "{}"),
+                  pos=forms.block(lay, "positionen"), units=list(einvoice.UNITS),
                   contacts=sorted(s.scalars(select(Contact).where(~Contact.archived)), key=lambda c: (c.kind == "lieferant", c.name.lower())),
                   projects=list(s.scalars(select(Project).where(~Project.done))),
                   articles=list(s.scalars(select(Article).where(~Article.archived).order_by(Article.name))))
 
 
 @router.get("/dokumente/neu")
-def new(request: Request, s: DB, user: CurrentUser, art: str = "rechnung", kontakt: int = 0):
+def new(request: Request, s: DB, user: CurrentUser, art: str = "rechnung", kontakt: int = 0, formular: int = 0):
+    if formular:
+        f, c = get_or_error(s, FormRow, formular), s.get(Contact, kontakt) if kontakt else None
+        return _editor(request, s, Document(kind="formular", form=f, form_id=f.id, status="entwurf", doc_date=config.today(),
+                                            contact_id=kontakt, title="", intro="", outro="",
+                                            buyer_ref=c.buyer_ref if c else ""))
     if art not in ("rechnung", "angebot"):
         raise UserError("Unbekannte Dokumentart.")
     c, t = core.settings(s), config.today()
@@ -77,14 +85,15 @@ def show(request: Request, s: DB, user: CurrentUser, id_: int):
     if not d.finalized_at and user.role != "lesen":
         return _editor(request, s, d)
     c = core.settings(s)
+    own = list(s.scalars(select(FormRow).where(FormRow.key.is_(None), ~FormRow.archived).order_by(FormRow.name)))
     key = "angebot" if d.kind == "angebot" else "rechnung"
     values = {"nummer": d.number or "", "betrag": money(d.total_cents), "faellig": dmy(d.due_date),
               "firma": c["company"] or c["owner"]}
-    if d.kind == "storno":
-        body = f"Guten Tag,\n\nanbei erhalten Sie die Stornorechnung {d.number}.\n\nMit freundlichen Grüßen\n{values['firma']}"
+    if d.kind in ("storno", "formular"):
+        body = f"Guten Tag,\n\nanbei erhalten Sie: {d.label} {d.number}.\n\nMit freundlichen Grüßen\n{values['firma']}"
     else:
         body = _fill(c[f"mail_{key}"], values)
-    return render(request, s, "doc_show.html", d=d, state=d.state(config.today()), mail_body=body,
+    return render(request, s, "doc_show.html", d=d, own_forms=own, state=d.state(config.today()), mail_body=body,
                   dun_body=_fill(c["mail_mahnung"], values),
                   follow=list(s.scalars(select(Document).where(Document.ref_id == d.id))))
 
@@ -103,9 +112,13 @@ def save(s: DB, user: CurrentUser, form: Form, id_: int):
             raise UserError("Das Dokument ist festgeschrieben und kann nicht mehr geändert werden.")
     else:
         kind = text(form, "kind")
-        if kind not in ("rechnung", "angebot"):
+        if kind not in ("rechnung", "angebot", "formular"):
             raise UserError("Unbekannte Dokumentart.")
         d = Document(kind=kind)
+        if kind == "formular":
+            d.form = get_or_error(s, FormRow, to_int(text(form, "form_id")))
+            if d.form.key:
+                raise UserError("Unbekannte Dokumentart.")
     if not text(form, "contact_id"):
         raise UserError("Bitte einen Kunden auswählen.")
     d.contact = get_or_error(s, Contact, to_int(text(form, "contact_id")))
@@ -113,8 +126,8 @@ def save(s: DB, user: CurrentUser, form: Form, id_: int):
     if d.project and d.project.contact_id != d.contact.id:
         raise UserError("Das Projekt gehört zu einem anderen Kunden.")
     d.doc_date = day(text(form, "doc_date"), "Datum", True)
-    d.due_date = day(text(form, "due_date"), "Gültig bis" if d.kind == "angebot" else "Fällig am", True)
-    if d.due_date < d.doc_date:
+    d.due_date = day(text(form, "due_date"), "Gültig bis" if d.kind == "angebot" else "Fällig am", d.kind != "formular")
+    if d.due_date and d.due_date < d.doc_date:
         raise UserError("Das Fälligkeits- oder Gültigkeitsdatum liegt vor dem Dokumentdatum.")
     d.service_from = day(text(form, "service_from"), "Leistung von")
     d.service_to = day(text(form, "service_to"), "Leistung bis")
@@ -132,10 +145,15 @@ def save(s: DB, user: CurrentUser, form: Form, id_: int):
                      "unit": unit[:20], "price_cents": cents(price, f"Preis in Position {i}")})
     invoices.set_lines(d, rows)
     s.add(d)
+    values = {}
+    for b in forms.fields(forms.layout(s, d)):
+        v = text(form, f"f_{b['id']}")
+        values[b["id"]] = str(day(v, b["label"]) or "") if b["kind"] == "datum" else ("1" if v else "") if b["kind"] == "haken" else v
+    d.fields_json = json.dumps(values, ensure_ascii=False)
     s.flush()
     if text(form, "action") == "finalize":
         invoices.finalize(s, d, user.name)
-        return go(url(d), f"{invoices.LABEL[d.kind]} {d.number} erstellt")
+        return go(url(d), f"{d.label} {d.number} erstellt")
     return go(url(d), "Entwurf gespeichert")
 
 
@@ -155,6 +173,12 @@ def delete(s: DB, user: CurrentUser, form: Form, id_: int):
 @router.post("/dokumente/{id_}/kopieren")
 def copy(s: DB, user: CurrentUser, form: Form, id_: int):
     o = get_or_error(s, Document, id_)
+    if o.kind == "formular":
+        d = invoices.new_form(s, o.form, o.contact, title=o.title, intro=o.intro, outro=o.outro, project_id=o.project_id,
+                              fields_json=o.fields_json)
+        invoices.set_lines(d, invoices.rows_of(o))
+        s.flush()
+        return go(url(d), "Kopie als Entwurf angelegt")
     d = invoices.new_draft(s, "angebot" if o.kind == "angebot" else "rechnung", o.contact, title=o.title,
                            project_id=o.project_id, buyer_ref=o.buyer_ref,
                            **({"intro": o.intro, "outro": o.outro} if o.kind != "storno" else {}))
@@ -168,6 +192,30 @@ def to_invoice(s: DB, user: CurrentUser, form: Form, id_: int):
     d = invoices.invoice_from_quote(s, get_or_error(s, Document, id_), user.name)
     s.flush()
     return go(url(d), "Rechnungsentwurf aus dem Angebot angelegt")
+
+
+@router.post("/dokumente/{id_}/formular")
+def to_form(s: DB, user: CurrentUser, form: Form, id_: int):
+    """Eigenes Formular aus einem Dokument, zum Beispiel ein Lieferschein aus der Rechnung."""
+    o, f = get_or_error(s, Document, id_), get_or_error(s, FormRow, to_int(text(form, "form_id"), "Formular"))
+    if f.key:
+        raise UserError("Bitte ein eigenes Formular auswählen.")
+    d = invoices.new_form(s, f, o.contact, title=o.title, project_id=o.project_id, ref=o,
+                          service_from=o.service_from, service_to=o.service_to)
+    if forms.block(forms.layout(s, d), "positionen"):
+        invoices.set_lines(d, invoices.rows_of(o, -1 if o.kind == "storno" else 1))
+    s.flush()
+    return go(url(d), f"{f.name} als Entwurf angelegt")
+
+
+@router.post("/dokumente/{id_}/ungueltig")
+def invalidate(s: DB, user: CurrentUser, form: Form, id_: int):
+    d = get_or_error(s, Document, id_)
+    if d.kind != "formular" or not d.finalized_at:
+        raise UserError("Das geht nur bei fertigen eigenen Formularen.")
+    d.status = "storniert"
+    core.audit(s, user.name, "für ungültig erklärt", d.label, d.number)
+    return go(url(d), "Als ungültig markiert")
 
 
 @router.post("/dokumente/{id_}/status")
@@ -252,14 +300,14 @@ def get_pdf(s: DB, user: CurrentUser, id_: int, download: bool = False):
     d = get_or_error(s, Document, id_)
     if d.finalized_at:
         return send_file(d.file, f"{d.number}.pdf", download)
-    data = pdf.render(d, invoices.seller_data(s), invoices.buyer_data(d.contact))
+    data = pdf.render(d, forms.layout(s, d), invoices.seller_data(s), invoices.buyer_data(d.contact))
     return Response(data, media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="Entwurf.pdf"'})
 
 
 @router.get("/dokumente/{id_}/xrechnung")
 def get_xml(s: DB, user: CurrentUser, id_: int):
     d = get_or_error(s, Document, id_)
-    if not d.finalized_at or d.kind == "angebot":
+    if not d.finalized_at or not d.is_invoice:
         raise UserError("Eine XRechnung gibt es nur für festgeschriebene Rechnungen.")
     return Response(einvoice.build_xml(d, "xrechnung"), media_type="application/xml",
                     headers={"Content-Disposition": f'attachment; filename="{d.number}-xrechnung.xml"'})

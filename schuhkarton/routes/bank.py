@@ -13,7 +13,7 @@ router = APIRouter()
 @router.get("/bank")
 def index(request: Request, s: DB, user: CurrentUser, status: str = "offen"):
     txs = list(s.scalars(select(BankTx).where(BankTx.status == status).order_by(BankTx.day.desc(), BankTx.id.desc()).limit(200)))
-    docs = [d for d in s.scalars(select(Document).where(Document.kind != "angebot", Document.status == "offen")) if d.open_cents]
+    docs = [d for d in s.scalars(select(Document).where(Document.kind.in_(("rechnung", "storno")), Document.status == "offen")) if d.open_cents]
     exps = list(s.scalars(select(Expense).where(Expense.status == "gebucht", Expense.paid_date.is_(None))))
     return render(request, s, "bank.html", status=status, accounts=list(s.scalars(select(BankAccount))),
                   rows=[(t, bank.suggest(t, docs, exps) if status == "offen" else []) for t in txs], docs=docs)

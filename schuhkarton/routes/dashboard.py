@@ -15,7 +15,7 @@ def home(request: Request, s: DB, user: CurrentUser):
 
     def count(model, *where):
         return s.scalar(select(func.count()).select_from(model).where(*where))
-    docs = list(s.scalars(select(Document).where(Document.kind != "angebot", Document.status == "offen")
+    docs = list(s.scalars(select(Document).where(Document.kind.in_(("rechnung", "storno")), Document.status == "offen")
                           .order_by(Document.due_date)))
     open_docs = [d for d in docs if d.open_cents > 0]
     overdue = [d for d in open_docs if d.due_date and d.due_date < t]

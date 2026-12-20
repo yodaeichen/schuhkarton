@@ -7,8 +7,8 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
-from . import __version__, db, plus
-from .routes import auth, bank, contacts, dashboard, documents, expenses, projects, reports, settings
+from . import __version__, db, plus, theme
+from .routes import auth, bank, contacts, dashboard, documents, expenses, formulare, projects, reports, settings
 from .services.invoices import run_recurring
 from .util import UserError
 from .web import ROOT, NeedLogin, templates
@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Schuhkarton", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
               openapi_url=None)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
-for module in (auth, dashboard, contacts, documents, expenses, bank, projects, reports, settings):
+for module in (auth, dashboard, contacts, documents, formulare, expenses, bank, projects, reports, settings):
     app.include_router(module.router)
 plus.load(app)
 
@@ -62,7 +62,7 @@ async def headers(request: Request, call_next):
 def _fail(request: Request, message: str, status: int):
     if "application/json" in request.headers.get("accept", ""):  # Formulare senden per fetch, siehe app.js
         return JSONResponse({"error": message}, status)
-    return templates.TemplateResponse(request, "error.html", {"message": message}, status_code=status)
+    return templates.TemplateResponse(request, "error.html", {"message": message, "look": theme.DEFAULT, "look_css": ""}, status_code=status)
 
 
 @app.exception_handler(UserError)

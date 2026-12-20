@@ -7,12 +7,16 @@ from sqlalchemy.orm import Session
 from . import config
 from .models import Base
 
-SCHEMA_VERSION = 1
-# Für spätere Versionen: {2: ["ALTER TABLE ..."], 3: [...]}
-MIGRATIONS: dict[int, list[str]] = {}
+SCHEMA_VERSION = 2
+MIGRATIONS: dict[int, list[str]] = {
+    2: ["ALTER TABLE user ADD COLUMN look TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE document ADD COLUMN form_id INTEGER REFERENCES form(id)",
+        "ALTER TABLE document ADD COLUMN fields_json TEXT NOT NULL DEFAULT ''",
+        "DROP TRIGGER IF EXISTS doc_upd"],  # wird unten mit den neuen Spalten wieder angelegt
+}
 
 _LOCKED = ("kind, number, contact_id, ref_id, doc_date, service_from, service_to, due_date, title, intro, "
-           "outro, buyer_ref, tax_mode, total_cents, buyer_json, seller_json, finalized_at, file, sha256")
+           "outro, buyer_ref, tax_mode, total_cents, buyer_json, seller_json, finalized_at, file, sha256, form_id, fields_json")
 
 
 def _abort(msg: str) -> str:

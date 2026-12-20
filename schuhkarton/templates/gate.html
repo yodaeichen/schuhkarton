@@ -1,2 +1,2 @@
-<!DOCTYPE html><html lang="de"><head>{% include "head.html" %}<title>{% block title %}{% endblock %} – Schuhkarton</title></head>
+<!DOCTYPE html><html lang="de" data-theme="{{ look.theme }}" data-mode="{{ look.mode }}"><head>{% include "head.html" %}{% if look_css %}<style>{{ look_css|safe }}</style>{% endif %}<title>{% block title %}{% endblock %} – Schuhkarton</title></head>
 <body><div class="gate"><div class="label"><b>Schuhkarton</b><span>Rechnungen, Belege und EÜR für Kleinunternehmer</span></div>{% block main %}{% endblock %}</div></body></html>
