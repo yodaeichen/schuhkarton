@@ -1,4 +1,4 @@
-"""Befehle für die Kommandozeile: start, passwort, sicherung"""
+"""Befehle für die Kommandozeile: start, passwort, 2fa-aus, sicherung"""
 import getpass
 import os
 import shutil
@@ -38,6 +38,19 @@ def main(argv: list[str]) -> int:
             core.audit(s, "Kommandozeile", "Passwort gesetzt", "zugang", u.email)
             s.commit()
         print("Passwort geändert.")
+    elif cmd == "2fa-aus" and len(argv) == 2:
+        from .twofactor import switch_off
+        db.init()
+        with db.writer() as s:
+            u = s.scalar(select(User).where(func.lower(User.email) == argv[1].lower()))
+            if not u:
+                print("Kein Zugang mit dieser E-Mail-Adresse.")
+                return 1
+            switch_off(s, u)
+            core.save_settings(s, {"require_2fa": ""})
+            core.audit(s, "Kommandozeile", "zweiter Faktor abgeschaltet", "zugang", u.email)
+            s.commit()
+        print("Zweiter Faktor abgeschaltet, auch die Pflicht für alle. Das Passwort bleibt unverändert.")
     elif cmd == "sicherung" and len(argv) == 2:
         db.init()
         with db.reader() as s:
@@ -46,7 +59,7 @@ def main(argv: list[str]) -> int:
         os.chmod(argv[1], 0o600)
         print("Sicherung geschrieben:", argv[1])
     else:
-        print("Aufruf: schuhkarton [start | passwort E-MAIL | sicherung DATEI.zip]")
+        print("Aufruf: schuhkarton [start | passwort E-MAIL | 2fa-aus E-MAIL | sicherung DATEI.zip]")
         return 2
     return 0
 

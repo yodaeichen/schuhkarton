@@ -8,10 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
 from . import __version__, db, plus, theme
-from .routes import auth, bank, contacts, dashboard, documents, expenses, formulare, projects, reports, settings
+from .routes import auth, bank, contacts, dashboard, documents, expenses, formulare, projects, reports, settings, sicherheit
 from .services.invoices import run_recurring
 from .util import UserError
-from .web import ROOT, NeedLogin, templates
+from .web import ROOT, NeedLogin, NeedSecondFactor, templates
 
 log = logging.getLogger("schuhkarton")
 
@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Schuhkarton", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
               openapi_url=None)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
-for module in (auth, dashboard, contacts, documents, formulare, expenses, bank, projects, reports, settings):
+for module in (auth, dashboard, contacts, documents, formulare, expenses, bank, projects, reports, settings, sicherheit):
     app.include_router(module.router)
 plus.load(app)
 
@@ -86,8 +86,15 @@ def not_found(request: Request, _):
     return _fail(request, "Diese Seite gibt es nicht.", 404)
 
 
+@app.exception_handler(NeedSecondFactor)
+def need_second_factor(request: Request, _):
+    if request.method != "GET" and "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"error": "Bitte richte zuerst unter „Sicherheit“ einen zweiten Faktor ein."}, 403)
+    return RedirectResponse("/sicherheit", 303)
+
+
 @app.exception_handler(NeedLogin)
 def need_login(request: Request, _):
-    if "application/json" in request.headers.get("accept", ""):
+    if request.method != "GET" and "application/json" in request.headers.get("accept", ""):
         return JSONResponse({"error": "Du bist abgemeldet. Bitte in einem neuen Tab anmelden und erneut senden."}, 401)
     return RedirectResponse("/anmelden", 303)

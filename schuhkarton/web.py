@@ -36,6 +36,14 @@ class NeedLogin(Exception):
     pass
 
 
+class NeedSecondFactor(Exception):
+    """Die Verwaltung verlangt einen zweiten Faktor, der Zugang hat aber noch keinen."""
+
+
+def is_https(request: Request) -> bool:
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+
+
 def _db(request: Request):
     with (db.reader() if request.method in SAFE else db.writer()) as s:
         try:
@@ -55,8 +63,11 @@ def _user(request: Request, s: DB) -> User:
     if not row or row.expires < config.now() or not row.user.active:
         raise NeedLogin
     request.state.user, request.state.csrf = row.user, row.csrf
+    if (not row.user.has_2fa and not request.url.path.startswith(("/sicherheit", "/abmelden", "/logo"))
+            and core.settings(s)["require_2fa"]):
+        raise NeedSecondFactor
     if request.method not in SAFE and row.user.role == "lesen" and request.url.path not in (
-            "/abmelden", "/einstellungen/aussehen", "/einstellungen/passwort"):
+            "/abmelden", "/einstellungen/aussehen", "/einstellungen/passwort") and not request.url.path.startswith("/sicherheit"):
         raise UserError("Dein Zugang darf nur lesen.")
     return row.user
 

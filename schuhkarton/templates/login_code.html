@@ -1,0 +1,8 @@
+{% extends "gate.html" %}{% block title %}Code eingeben{% endblock %}{% block main %}
+<form class="card" method="post" action="/anmelden/code"><h2>Zweiter Schritt</h2>
+<p>{% if app %}Gib den Code aus deiner Authenticator-App ein.{% elif sent %}Wir haben einen Code an {{ address }} geschickt. Er gilt 10 Minuten.{% else %}Fordere unten einen Code per E-Mail an.{% endif %}</p>
+<label>Code<small>Oder ein Notfallcode</small><input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="30" required autofocus></label><br>
+<label style="margin-bottom:1rem"><input type="checkbox" name="trust" value="1">Auf diesem Gerät {{ days }} Tage nicht mehr fragen</label>
+<button class="primary">Anmelden</button></form>
+{% if mail %}<form method="post" action="/anmelden/code/mail"><button>{{ 'Neuen Code per E-Mail schicken' if sent else 'Code per E-Mail schicken' }}</button></form>{% endif %}
+<p style="margin-top:1rem"><a href="/anmelden">Mit einem anderen Zugang anmelden</a></p>{% endblock %}

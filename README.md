@@ -2,7 +2,7 @@
 
 Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthosten, ohne Cloud.
 
-**Stand: Version 0.3, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
+**Stand: Version 0.4, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
 
 ## Was es kann
 
@@ -18,7 +18,7 @@ Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthos
 | Steuer | EÜR nach Zahlungsdatum, Abschreibung, Bewirtung zu 70 %, Wächter für die Umsatzgrenzen |
 | Formulare | Editor mit Vorschau, eigene Formulare (Lieferschein, Wartungsprotokoll …), Briefpapier |
 | Aussehen | Farbschemata, eigene Farben, hell oder dunkel, je Zugang wählbar |
-| Zugänge | Verwaltung, Bearbeiten, Nur lesen (für das Steuerbüro) |
+| Zugänge | Zweiter Faktor per App oder E-Mail; Verwaltung, Bearbeiten, Nur lesen (für das Steuerbüro) |
 | Export | alle Daten als CSV samt Dokumenten, vollständige Sicherung |
 
 Was noch fehlt, steht in [ROADMAP.md](ROADMAP.md).
@@ -64,10 +64,11 @@ Am einfachsten ist der Wechsel zum Jahresanfang. Alte Rechnungen und Belege müs
 | --- | --- |
 | Aktualisieren | `schuhkarton-update`, sichert vorher. Vom Proxmox-Host: `pct exec ID -- /usr/local/bin/schuhkarton-update` |
 | Passwort neu setzen | `schuhkarton passwort mail@example.org` |
+| Zweiter Faktor verloren | `schuhkarton 2fa-aus mail@example.org` |
 | Sicherung | `schuhkarton sicherung /var/backups/schuhkarton/heute.zip` |
 | Protokoll des Dienstes | `journalctl -u schuhkarton` |
 
-Das Skript richtet eine nächtliche Sicherung nach `/var/backups/schuhkarton` ein und behält 14 Tage. Kopiere sie zusätzlich auf ein anderes Gerät. Die Sicherung enthält das SMTP-Passwort im Klartext.
+Das Skript richtet eine nächtliche Sicherung nach `/var/backups/schuhkarton` ein und behält 14 Tage. Kopiere sie zusätzlich auf ein anderes Gerät. Die Sicherung enthält das SMTP-Passwort und die Schlüssel der Authenticator-Apps im Klartext.
 
 Wiederherstellen: Dienst stoppen, Inhalt der ZIP-Datei nach `/var/lib/schuhkarton` entpacken, vorhandene Dateien `schuhkarton.db-wal` und `schuhkarton.db-shm` entfernen, `chown -R schuhkarton: /var/lib/schuhkarton`, Dienst starten.
 

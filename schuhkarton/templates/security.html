@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Sicherheit{% endblock %}{% block main %}
+{% macro tok() %}<input type="hidden" name="_csrf" value="{{ csrf }}">{% endmacro %}{% macro pw() %}{{ field('password','Dein Passwort','','password',extra='autocomplete="current-password" required') }}{% endmacro %}
+<div class="head"><h1>Sicherheit</h1></div>
+{% if cfg.require_2fa and not user.has_2fa %}<div class="note"><p><b>Für alle Zugänge ist ein zweiter Faktor vorgeschrieben.</b> Richte hier einen ein, dann geht es weiter.</p></div>{% endif %}
+{% if proxy %}<div class="note"><p><b>Der Reverse Proxy {{ proxy }} ist noch nicht eingetragen.</b> Dadurch sieht Schuhkarton alle Besucher unter derselben Adresse, und Fehlversuche von Fremden können auch dich aussperren. Trage in <code>/etc/schuhkarton.env</code> die Zeile <code>SK_TRUSTED_PROXY={{ proxy }}</code> ein und starte den Dienst neu.</p></div>{% endif %}
+<div class="cols"><div>
+<section class="card"><h2>Authenticator-App{{ ', eingerichtet' if user.totp_secret }}</h2>
+<p>Empfohlen. Geeignet sind zum Beispiel Aegis, 2FAS, Google oder Microsoft Authenticator, Vaultwarden und Bitwarden. Funktioniert auch ohne Netz.</p>
+<details><summary>{{ 'Auf ein neues Gerät umziehen' if user.totp_secret else 'App einrichten' }}</summary><form method="post" action="/sicherheit/app" style="margin-top:1rem">{{ tok() }}{{ pw() }}<br><button class="primary">Weiter zum QR-Code</button></form></details>
+{% if user.totp_secret %}<details style="margin-top:.75rem"><summary>App entfernen</summary><form method="post" action="/sicherheit/aus" style="margin-top:1rem">{{ tok() }}<input type="hidden" name="which" value="app">{{ pw() }}<br>{{ field('code','Code aus der App oder Notfallcode','',extra='autocomplete="one-time-code" required') }}<br><button class="danger">App entfernen</button></form></details>{% endif %}</section>
+<section class="card"><h2>Code per E-Mail{{ ', eingerichtet' if user.mail_2fa }}</h2>
+<p>Der Code geht an {{ user.email }}. Das ist bequem, aber nur so sicher wie dein Postfach.</p>
+{% if not cfg.smtp_host %}<p>Dafür muss zuerst der <a href="/einstellungen?teil=mail">E-Mail-Versand</a> eingerichtet sein.</p>
+{% elif not user.mail_2fa %}<details><summary>E-Mail einrichten</summary><form method="post" action="/sicherheit/mail" style="margin-top:1rem">{{ tok() }}{{ pw() }}<br><button class="primary">Testcode schicken</button></form></details>
+{% else %}<details><summary>E-Mail entfernen</summary><form method="post" action="/sicherheit/aus" style="margin-top:1rem">{{ tok() }}<input type="hidden" name="which" value="mail">{{ pw() }}<br><button class="danger">E-Mail entfernen</button></form></details>{% endif %}</section>
+</div><div>
+{% if user.has_2fa %}<section class="card"><h2>Notfallcodes</h2><p class="{{ 'neg' if left < 3 }}">Noch {{ left }} von 8 übrig. Jeder Code gilt einmal, falls Handy oder Postfach nicht erreichbar sind.</p><details><summary>Neue Codes erzeugen</summary><form method="post" action="/sicherheit/codes" style="margin-top:1rem">{{ tok() }}{{ pw() }}<br><button>Neue Codes erzeugen</button></form></details></section>
+<section class="card"><h2>Vertraute Geräte</h2><p>Geräte, bei denen du „30 Tage nicht mehr fragen“ gewählt hast.</p><form method="post" action="/sicherheit/geraete">{{ tok() }}<button>Alle Geräte vergessen</button></form></section>{% endif %}
+{% if user.role == 'admin' %}<section class="card"><h2>Pflicht für alle</h2><form method="post" action="/sicherheit/pflicht">{{ tok() }}<label><input type="checkbox" name="require_2fa" value="1"{{ ' checked' if cfg.require_2fa }}>Jeder Zugang braucht einen zweiten Faktor</label><br><button>Speichern</button></form></section>{% endif %}
+</div></div>{% endblock %}

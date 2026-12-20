@@ -62,4 +62,7 @@ def open_session(s: Session, user: User) -> str:
 
 
 def close_sessions(s: Session, user_id: int) -> None:
+    """Meldet den Zugang überall ab und vergisst vertraute Geräte."""
+    from .twofactor import forget_devices
+    forget_devices(s, user_id)
     s.execute(delete(LoginSession).where(LoginSession.user_id == user_id))

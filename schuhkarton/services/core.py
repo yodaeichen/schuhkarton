@@ -29,7 +29,7 @@ DEFAULTS = {
     "smtp_host": "", "smtp_port": "587", "smtp_user": "", "smtp_password": "", "smtp_from": "", "smtp_bcc": "",
     "smtp_security": "starttls",
     "sponsor": "", "license_key": "",
-    "letterhead1": "", "letterhead2": "", "look": "", "setup_done": "",
+    "require_2fa": "", "letterhead1": "", "letterhead2": "", "look": "", "setup_done": "",
 }
 
 def settings(s: Session) -> dict[str, str]:

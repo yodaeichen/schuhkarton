@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.4.0
+
+Anmeldung mit zweitem Faktor: Authenticator-App, Code per E-Mail, Notfallcodes und vertraute Geräte. Kann für alle Zugänge vorgeschrieben werden.
+
 ## 0.3.0
 
 Formular-Editor mit Vorschau für Angebot, Rechnung, Storno und Mahnung. Eigene Formulare wie Lieferschein oder Wartungsprotokoll mit Eingabefeldern. Briefpapier. Farbschemata und heller oder dunkler Modus je Zugang.

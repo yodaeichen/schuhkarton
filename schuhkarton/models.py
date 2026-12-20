@@ -36,6 +36,34 @@ class User(Base):
     role: Mapped[str] = mapped_column(default="bearbeiten")  # admin, bearbeiten, lesen
     active: Mapped[bool] = mapped_column(default=True)
     look: Mapped[str] = mapped_column(Text, default="", server_default="")  # Farbschema, leer = Vorgabe
+    totp_secret: Mapped[str] = mapped_column(default="", server_default="")    # Authenticator-App eingerichtet
+    totp_pending: Mapped[str] = mapped_column(default="", server_default="")   # Einrichtung noch nicht bestätigt
+    totp_last: Mapped[int] = mapped_column(default=0, server_default="0")      # zuletzt benutzter Zeitschritt
+    mail_2fa: Mapped[bool] = mapped_column(default=False, server_default="0")
+    recovery_json: Mapped[str] = mapped_column(Text, default="", server_default="")
+
+    @property
+    def has_2fa(self) -> bool:
+        return bool(self.totp_secret or self.mail_2fa)
+
+
+class Challenge(Base):
+    """Begonnene Anmeldung oder Einrichtung, die noch auf den zweiten Faktor wartet."""
+    __tablename__ = "challenge"
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    purpose: Mapped[str]  # anmelden, einrichten
+    code_hash: Mapped[str] = mapped_column(default="")
+    sent_at: Mapped[datetime | None]
+    expires: Mapped[datetime]
+    user: Mapped[User] = relationship()
+
+
+class TrustedDevice(Base):
+    __tablename__ = "trusted_device"
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    expires: Mapped[datetime]
 
 
 class LoginSession(Base):

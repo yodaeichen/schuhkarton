@@ -3,7 +3,7 @@ import re
 from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
-from .. import config, plus, theme
+from .. import config, plus, theme, twofactor
 from ..models import Counter, User
 from ..security import close_sessions, hash_password, verify_password
 from ..services import core, mail
@@ -137,7 +137,10 @@ def save_user(s: DB, user: Admin, form: Form, id_: int):
         u.password = hash_password(pw)
     s.add(u)
     s.flush()
-    if id_ and (pw or not active) and u.id != user.id:
+    if id_ and form.get("reset_2fa") and u.id != user.id:
+        twofactor.switch_off(s, u)
+        core.audit(s, user.name, "zweiter Faktor zurückgesetzt", "zugang", u.email)
+    if id_ and (pw or not active or form.get("reset_2fa")) and u.id != user.id:
         close_sessions(s, u.id)
     core.audit(s, user.name, "geändert" if id_ else "angelegt", "zugang", u.email, rolle=role, aktiv=active)
     return go("/einstellungen?teil=zugaenge", "Zugang gespeichert")
