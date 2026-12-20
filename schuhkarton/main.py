@@ -76,6 +76,11 @@ def integrity(request: Request, e: IntegrityError):
     return _fail(request, "Die Änderung wurde abgelehnt. Festgeschriebene Daten lassen sich nicht ändern.", 409)
 
 
+@app.exception_handler(Exception)
+def server_error(request: Request, _):  # die Einzelheiten landen trotzdem im Protokoll des Dienstes
+    return _fail(request, "Auf dem Server ist ein Fehler aufgetreten. Einzelheiten zeigt: journalctl -u schuhkarton", 500)
+
+
 @app.exception_handler(404)
 def not_found(request: Request, _):
     return _fail(request, "Diese Seite gibt es nicht.", 404)

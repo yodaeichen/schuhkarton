@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.3
+
+PDF-Vorschau, Festschreiben und größere Uploads schlugen nach Installation per Skript fehl, weil dem Dienst ein Temp-Verzeichnis fehlte. Verständliche Meldung bei Serverfehlern.
+
 ## 0.2.2
 
 Import erkennt die Kontaktart je Zeile. Mehrere Kontakte markieren, ändern, archivieren oder löschen.
