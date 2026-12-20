@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.5.0
+
+Reverse Proxy in der Weboberfläche eintragen, gilt ohne Neustart. Alle Einstellungen einschließlich Sicherheit und Formulargestaltung unter einem Menüpunkt, nach Themen gegliedert.
+
 ## 0.4.0
 
 Anmeldung mit zweitem Faktor: Authenticator-App, Code per E-Mail, Notfallcodes und vertraute Geräte. Kann für alle Zugänge vorgeschrieben werden.

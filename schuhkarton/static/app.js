@@ -94,6 +94,10 @@ if (cat) {
 }
 $$("[data-today]").forEach(b => b.addEventListener("click", () => { $(b.dataset.today).value = b.value; changed = true; }));
 
+/* Auf schmalen Bildschirmen den aktiven Punkt ins Bild holen */
+const sub = $(".subnav [aria-current]");
+if (sub && innerWidth < 768) $(".subnav").scrollLeft = sub.offsetLeft - 60;
+
 /* Kontakte markieren */
 const bulk = $("#bulk");
 if (bulk && $("#all")) {

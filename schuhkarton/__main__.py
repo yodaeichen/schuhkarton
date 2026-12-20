@@ -18,8 +18,7 @@ def main(argv: list[str]) -> int:
     if cmd == "start":
         import uvicorn
         uvicorn.run("schuhkarton.main:app", host=os.environ.get("SK_HOST", "127.0.0.1"),
-                    port=int(os.environ.get("SK_PORT", "8090")), proxy_headers=True,
-                    forwarded_allow_ips=os.environ.get("SK_TRUSTED_PROXY", "127.0.0.1"), server_header=False)
+                    port=int(os.environ.get("SK_PORT", "8090")), proxy_headers=False, server_header=False)
     elif cmd == "passwort" and len(argv) == 2:
         db.init()
         pw = getpass.getpass("Neues Passwort: ")

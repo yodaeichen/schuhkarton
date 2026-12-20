@@ -109,6 +109,8 @@ summary{cursor:pointer}.card>summary{font:600 1.1rem var(--head)}details[open].c
 .bulkbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:.4rem;padding:.75rem 1rem;margin-top:1rem}
 .bulkbar select,.bulkbar input{width:auto;margin:0}.bulkbar input{max-width:5.5rem}td input[type=checkbox],#all{width:1.15rem;height:1.15rem;vertical-align:-.2rem;margin-right:.6rem}
 
+.settings{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:1.75rem;align-items:start}.subnav{position:sticky;top:1.25rem}.subnav div{margin-bottom:1.1rem}.subnav span{display:block;font-size:.875rem;color:var(--muted);padding:0 .7rem .2rem}
+.subnav a{display:block;padding:.42rem .7rem;color:var(--ink);text-decoration:none;border-radius:.35rem;font-weight:500}.subnav a:hover{background:var(--soft)}.subnav a[aria-current]{background:var(--soft);color:var(--accent);font-weight:600}
 .label img{display:none}
 [data-theme=mbit] .box{padding-right:1rem}[data-theme=mbit] .box nav a{border-radius:.5rem}
 [data-theme=mbit] .label{border:1px solid var(--line);border-left:.3rem solid #1b5fa8;border-radius:.5rem;margin-right:0}
@@ -131,6 +133,7 @@ code{font-size:.95em}label:has(>input[type=checkbox]){display:flex;align-items:b
 .grid>*,.w3>*,.w4>*,.grid>.s8,.grid>.s4,.grid>.s3{grid-column:span 12}.grid>.half{grid-column:span 6}
 .line{grid-template-columns:1fr 1fr 1fr}.line>:first-child{grid-column:1/-1}.line output{padding-top:.4rem;grid-column:1/3;text-align:left}.line .x{margin:0;justify-self:end}
 table.stack thead{display:none}table.stack tr{display:grid;grid-template-columns:1fr auto;gap:.1rem .75rem;padding:.75rem 0;border-bottom:1px solid var(--line)}table.stack tr:last-child{border:0}table.stack td{border:0;padding:0}table.stack td:nth-child(even){text-align:right}table.stack td:empty{display:none}
+.settings{display:block}.subnav{position:static;display:flex;gap:.35rem;overflow-x:auto;margin:0 -1rem 1rem;padding:0 1rem .4rem}.subnav div{display:flex;gap:.35rem;margin:0}.subnav span{display:none}.subnav a{white-space:nowrap;border:1px solid var(--line);padding:.4rem .75rem}
 .filter{overflow-x:auto;flex-wrap:nowrap}.filter a{white-space:nowrap}.filter form{display:none}
 .bulkbar{bottom:3.9rem}#toast{bottom:4.75rem;right:1rem;left:1rem}.paper{height:30rem}.bars{gap:.2rem}}
 @media print{.box,.tabbar,.head .btn{display:none}.shell{display:block}}

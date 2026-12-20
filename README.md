@@ -2,7 +2,7 @@
 
 Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthosten, ohne Cloud.
 
-**Stand: Version 0.4, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
+**Stand: Version 0.5, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
 
 ## Was es kann
 
@@ -47,7 +47,7 @@ Danach `http://SERVER:8090` öffnen und den ersten Zugang anlegen. Mach das sofo
 
 ### Hinter dem Nginx Proxy Manager
 
-Proxy Host auf `http://IP:8090` anlegen, SSL einschalten und unter „Advanced“ `client_max_body_size 60m;` eintragen. Die IP des Proxys gehört in `SK_TRUSTED_PROXY` (`/etc/schuhkarton.env`), danach `systemctl restart schuhkarton`.
+Proxy Host auf `http://IP:8090` anlegen, SSL einschalten und unter „Advanced“ `client_max_body_size 60m;` eintragen. Die IP des Proxys trägst du unter „Einstellungen, Reverse Proxy“ ein, sie wird dort schon vorgeschlagen.
 
 ## Umstieg von einem anderen Programm
 

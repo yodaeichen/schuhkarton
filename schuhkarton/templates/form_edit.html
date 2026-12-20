@@ -1,5 +1,5 @@
-{% extends "base.html" %}{% set active = '/formulare' %}{% block title %}{{ form_name }} gestalten{% endblock %}{% block main %}
-<div class="head"><h1>{{ form_name }} gestalten</h1><a class="btn" href="/formulare">Alle Formulare</a></div>
+{% extends "base.html" %}{% set active = '/einstellungen' %}{% block title %}{{ form_name }} gestalten{% endblock %}{% block main %}
+<div class="head"><h1>{{ form_name }} gestalten</h1><a class="btn" href="/einstellungen?teil=formulare">Alle Formulare</a></div>
 <div class="cols editor"><form method="post" action="/formulare/{{ key }}" id="designer" data-guard data-key="{{ key }}" data-model='{{ data|tojson }}'><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="layout">
 {% if kind == 'eigen' %}<section class="card"><div class="grid">{{ field('name','Name',f.name) }}{{ field('number_format','Format der Nummer',f.number_format) }}</div></section>{% endif %}
 <section class="card"><h2>Aufbau</h2><p class="muted">Anschrift, Nummer und Datum stehen immer oben. Darunter legst du die Reihenfolge fest: ziehen oder mit den Pfeilen verschieben.</p><ol id="blocks"></ol><div class="actions"><select id="addblock" style="width:auto;margin:0" aria-label="Baustein"></select><button type="button" id="addbtn">Baustein hinzufügen</button></div></section>
@@ -13,7 +13,7 @@
 <label class="full"><input type="checkbox" id="ownaccent">Eigene Farbe statt der Firmenfarbe <input type="color" data-s="accent" aria-label="Farbe" style="display:inline-block;width:4rem;vertical-align:middle;margin-left:.5rem"></label>
 <label class="full"><input type="checkbox" data-s="footer">Fußzeile mit Firmen- und Bankdaten</label>
 <label class="full"><input type="checkbox" data-s="marks">Falzmarken und Lochmarke</label>
-<label class="full"><input type="checkbox" data-s="letterhead"{{ ' disabled' if not cfg.letterhead1 }}>Briefpapier verwenden<small>{{ 'Ersetzt Logo und Fußzeile' if cfg.letterhead1 else 'Zuerst unter Formulare hochladen' }}</small></label></div></details>
+<label class="full"><input type="checkbox" data-s="letterhead"{{ ' disabled' if not cfg.letterhead1 }}>Briefpapier verwenden<small>{{ 'Ersetzt Logo und Fußzeile' if cfg.letterhead1 else 'Zuerst unter Einstellungen, Formulare hochladen' }}</small></label></div></details>
 <details class="card"><summary>Platzhalter für eigene Texte</summary><dl>{% for k, t in PLACEHOLDERS.items() %}<dt><code>{{ '{' ~ k ~ '}' }}</code></dt><dd>{{ t }}</dd>{% endfor %}</dl></details>
 <div class="actions"><button class="primary" name="action" value="save">Formular speichern</button>{% if kind != 'eigen' %}<button name="action" value="reset" data-confirm="Alle Anpassungen an diesem Formular verwerfen?">Auf Standard zurücksetzen</button>{% else %}<button name="action" value="archive">{{ 'Wieder aktivieren' if f.archived else 'Archivieren' }}</button><button class="danger" name="action" value="delete" data-confirm="Formular löschen? Das geht nur, solange nichts damit ausgefüllt wurde.">Löschen</button>{% endif %}</div>
 <p class="muted" style="margin-top:.75rem">Änderungen gelten für neue Dokumente. Festgeschriebene bleiben, wie sie sind.</p></form>

@@ -1,5 +1,5 @@
-{% extends "base.html" %}{% set active = '/sicherheit' %}{% block title %}App einrichten{% endblock %}{% block main %}
-<div class="head"><h1>App einrichten</h1></div><form class="card" method="post" action="/sicherheit/app/bestaetigen" style="max-width:34rem"><input type="hidden" name="_csrf" value="{{ csrf }}">
+{% extends "settings_base.html" %}{% set teil = 'sicherheit' %}{% block title %}App einrichten{% endblock %}{% block section %}
+<h2>App einrichten</h2><form class="card" method="post" action="/sicherheit/app/bestaetigen" style="max-width:34rem"><input type="hidden" name="_csrf" value="{{ csrf }}">
 <p>Scanne den QR-Code mit deiner Authenticator-App.</p><img src="{{ qr }}" alt="QR-Code für die Authenticator-App" style="width:14rem;height:14rem;background:#fff">
 <details style="margin:1rem 0"><summary>Auf demselben Gerät oder ohne Kamera</summary><p style="margin-top:.5rem">Gib diesen Schlüssel von Hand ein:<br><code style="overflow-wrap:anywhere">{{ secret }}</code></p></details>
 <label>Sechsstelliger Code aus der App<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><br><div class="actions"><button class="primary">App bestätigen</button><a class="btn" href="/sicherheit">Abbrechen</a></div></form>{% endblock %}

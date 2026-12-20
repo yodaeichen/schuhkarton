@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
 
-from .. import twofactor
+from .. import proxy, twofactor
 from ..security import throttle, verify_password
 from ..services import core
 from ..util import UserError
@@ -18,13 +18,6 @@ def _password(user, form) -> None:
         raise UserError("Das Passwort stimmt nicht.")
 
 
-def _proxy(request: Request) -> str:
-    """IP des Reverse Proxy, wenn ihm noch nicht vertraut wird. Dann zählt die Anmeldebremse alle Besucher zusammen."""
-    chain = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
-    host = request.client.host if request.client else ""
-    return host if chain and host not in chain else ""
-
-
 def _finish(request: Request, s, user, message: str):
     """Nach dem ersten Verfahren die Notfallcodes zeigen. Sie reisen zwei Minuten in einem Cookie nur für diese Seite."""
     if twofactor.recovery_left(user):
@@ -37,7 +30,7 @@ def _finish(request: Request, s, user, message: str):
 
 @router.get("/sicherheit")
 def page(request: Request, s: DB, user: CurrentUser):
-    return render(request, s, "security.html", left=twofactor.recovery_left(user), proxy=_proxy(request) if user.role == "admin" else "")
+    return render(request, s, "security.html", left=twofactor.recovery_left(user), unknown_proxy=proxy.unknown(request))
 
 
 @router.post("/sicherheit/app")
@@ -147,4 +140,4 @@ def require(s: DB, user: Admin, form: Form):
         raise UserError("Bitte zuerst für deinen eigenen Zugang einen zweiten Faktor einrichten.")
     core.save_settings(s, {"require_2fa": "1" if on else ""})
     core.audit(s, user.name, "zweiter Faktor Pflicht" if on else "zweiter Faktor freiwillig", "einstellungen")
-    return go("/sicherheit", "Gilt ab sofort für alle Zugänge" if on else "Zweiter Faktor ist freiwillig")
+    return go("/einstellungen?teil=zugaenge", "Gilt ab sofort für alle Zugänge" if on else "Zweiter Faktor ist freiwillig")

@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% block title %}Sicherheit{% endblock %}{% block main %}
+{% extends "settings_base.html" %}{% set teil = 'sicherheit' %}{% block title %}Sicherheit{% endblock %}{% block section %}
 {% macro tok() %}<input type="hidden" name="_csrf" value="{{ csrf }}">{% endmacro %}{% macro pw() %}{{ field('password','Dein Passwort','','password',extra='autocomplete="current-password" required') }}{% endmacro %}
-<div class="head"><h1>Sicherheit</h1></div>
+
 {% if cfg.require_2fa and not user.has_2fa %}<div class="note"><p><b>Für alle Zugänge ist ein zweiter Faktor vorgeschrieben.</b> Richte hier einen ein, dann geht es weiter.</p></div>{% endif %}
-{% if proxy %}<div class="note"><p><b>Der Reverse Proxy {{ proxy }} ist noch nicht eingetragen.</b> Dadurch sieht Schuhkarton alle Besucher unter derselben Adresse, und Fehlversuche von Fremden können auch dich aussperren. Trage in <code>/etc/schuhkarton.env</code> die Zeile <code>SK_TRUSTED_PROXY={{ proxy }}</code> ein und starte den Dienst neu.</p></div>{% endif %}
+{% if unknown_proxy and user.role == 'admin' %}<form class="note" method="post" action="/einstellungen/proxy">{{ tok() }}<input type="hidden" name="trusted_proxy" value="{{ cfg.trusted_proxy ~ ', ' if cfg.trusted_proxy }}{{ unknown_proxy }}"><p><b>Der Reverse Proxy {{ unknown_proxy }} ist noch nicht eingetragen.</b> Dadurch sieht Schuhkarton alle Besucher unter derselben Adresse, und Fehlversuche von Fremden können auch dich aussperren.</p><button class="primary">{{ unknown_proxy }} als meinen Proxy eintragen</button></form>{% endif %}
 <div class="cols"><div>
 <section class="card"><h2>Authenticator-App{{ ', eingerichtet' if user.totp_secret }}</h2>
 <p>Empfohlen. Geeignet sind zum Beispiel Aegis, 2FAS, Google oder Microsoft Authenticator, Vaultwarden und Bitwarden. Funktioniert auch ohne Netz.</p>
@@ -16,5 +16,5 @@
 </div><div>
 {% if user.has_2fa %}<section class="card"><h2>Notfallcodes</h2><p class="{{ 'neg' if left < 3 }}">Noch {{ left }} von 8 übrig. Jeder Code gilt einmal, falls Handy oder Postfach nicht erreichbar sind.</p><details><summary>Neue Codes erzeugen</summary><form method="post" action="/sicherheit/codes" style="margin-top:1rem">{{ tok() }}{{ pw() }}<br><button>Neue Codes erzeugen</button></form></details></section>
 <section class="card"><h2>Vertraute Geräte</h2><p>Geräte, bei denen du „30 Tage nicht mehr fragen“ gewählt hast.</p><form method="post" action="/sicherheit/geraete">{{ tok() }}<button>Alle Geräte vergessen</button></form></section>{% endif %}
-{% if user.role == 'admin' %}<section class="card"><h2>Pflicht für alle</h2><form method="post" action="/sicherheit/pflicht">{{ tok() }}<label><input type="checkbox" name="require_2fa" value="1"{{ ' checked' if cfg.require_2fa }}>Jeder Zugang braucht einen zweiten Faktor</label><br><button>Speichern</button></form></section>{% endif %}
+<section class="card"><h2>Passwort ändern</h2><details><summary>Neues Passwort setzen</summary><form style="margin-top:1rem" method="post" action="/einstellungen/passwort">{{ tok() }}<div style="display:grid;gap:1rem;margin-bottom:1rem">{{ field('old','Bisheriges Passwort','','password',extra='autocomplete="current-password"') }}{{ field('password','Neues Passwort','','password',extra='autocomplete="new-password"') }}{{ field('password2','Neues Passwort wiederholen','','password',extra='autocomplete="new-password"') }}</div><button>Passwort ändern</button></form></details></section>
 </div></div>{% endblock %}

@@ -1,3 +1,3 @@
-{% extends "base.html" %}{% set active = '/sicherheit' %}{% block title %}Notfallcodes{% endblock %}{% block main %}
-<div class="head"><h1>Notfallcodes</h1></div><section class="card" style="max-width:34rem"><p><b>Bewahre diese Codes sicher auf, zum Beispiel im Passwortmanager oder ausgedruckt.</b> Sie werden nur jetzt angezeigt. Mit jedem kommst du einmal ohne Handy oder E-Mail hinein.</p>
+{% extends "settings_base.html" %}{% set teil = 'sicherheit' %}{% block title %}Notfallcodes{% endblock %}{% block section %}
+<h2>Notfallcodes</h2><section class="card" style="max-width:34rem"><p><b>Bewahre diese Codes sicher auf, zum Beispiel im Passwortmanager oder ausgedruckt.</b> Sie werden nur jetzt angezeigt. Mit jedem kommst du einmal ohne Handy oder E-Mail hinein.</p>
 <pre style="font-size:1.15rem;line-height:1.9;margin:0 0 1rem">{{ codes|join('\n') }}</pre><a class="btn primary" href="/sicherheit">Ich habe die Codes gespeichert</a></section>{% endblock %}

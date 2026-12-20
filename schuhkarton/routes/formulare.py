@@ -51,8 +51,7 @@ def index(request: Request, s: DB, user: CurrentUser, formular: int = 0):
     sel = select(Document).where(Document.kind == "formular").order_by(Document.id.desc()).limit(300)
     if formular:
         sel = sel.where(Document.form_id == formular)
-    return render(request, s, "forms.html", own=own, changed={f.key for f in s.scalars(select(FormRow)) if f.key},
-                  rows=list(s.scalars(sel)), formular=formular, BUILTIN=forms.BUILTIN, STARTERS=forms.STARTERS)
+    return render(request, s, "forms.html", own=own, rows=list(s.scalars(sel)), formular=formular)
 
 
 @router.post("/formulare/neu")
@@ -75,7 +74,7 @@ def letterhead(s: DB, user: Admin, form: Form):
     f = form.get("file")
     if form.get("remove"):
         core.save_settings(s, {"letterhead1": "", "letterhead2": ""})
-        return go("/formulare", "Briefpapier entfernt")
+        return go("/einstellungen?teil=formulare", "Briefpapier entfernt")
     if not hasattr(f, "file") or not f.filename:
         raise UserError("Bitte eine Datei auswählen.")
     data = f.file.read(15_000_001)
@@ -84,7 +83,7 @@ def letterhead(s: DB, user: Admin, form: Form):
     one, two = forms.store_letterhead(data)
     core.save_settings(s, {"letterhead1": one, "letterhead2": two})
     core.audit(s, user.name, "Briefpapier geändert", "formular")
-    return go("/formulare", "Briefpapier gespeichert. Schalte es im jeweiligen Formular ein")
+    return go("/einstellungen?teil=formulare", "Briefpapier gespeichert. Schalte es im jeweiligen Formular ein")
 
 
 def _sample(s, kind: str, f: FormRow | None, lay: dict):
@@ -161,7 +160,7 @@ def save(s: DB, user: Admin, form: Form, key: str):
         else:
             f.archived = not f.archived
         core.audit(s, user.name, {"delete": "gelöscht", "archive": "archiviert" if f.archived else "wieder aktiv"}[action], "formular", f.name)
-        return go("/formulare", "Formular gelöscht" if action == "delete" else "Formular archiviert" if f.archived else "Formular wieder aktiv")
+        return go("/einstellungen?teil=formulare", "Formular gelöscht" if action == "delete" else "Formular archiviert" if f.archived else "Formular wieder aktiv")
     layout = json.dumps(forms.clean(_raw(form), kind), ensure_ascii=False)
     if kind == "eigen":
         f.name, f.number_format = _name(text(form, "name", 60)), core.check_format(text(form, "number_format", 60))

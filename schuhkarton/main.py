@@ -7,8 +7,9 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
-from . import __version__, db, plus, theme
+from . import __version__, db, plus, proxy, theme
 from .routes import auth, bank, contacts, dashboard, documents, expenses, formulare, projects, reports, settings, sicherheit
+from .services.core import settings as settings_of
 from .services.invoices import run_recurring
 from .util import UserError
 from .web import ROOT, NeedLogin, NeedSecondFactor, templates
@@ -32,6 +33,8 @@ def _background(stop: threading.Event) -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init()
+    with db.reader() as s:
+        proxy.load(settings_of(s)["trusted_proxy"])
     stop = threading.Event()
     threading.Thread(target=_background, args=(stop,), daemon=True).start()
     yield
@@ -57,6 +60,9 @@ async def headers(request: Request, call_next):
     if not request.url.path.startswith("/static"):
         r.headers["Cache-Control"] = "no-store"
     return r
+
+
+app.add_middleware(proxy.ProxyMiddleware)
 
 
 def _fail(request: Request, message: str, status: int):

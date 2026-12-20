@@ -6,7 +6,7 @@
 <a class="label{{ ' haslogo' if cfg.logo }}" href="/">{% if cfg.logo %}<img src="/logo" alt="">{% endif %}<b>{{ cfg.company or cfg.owner or 'Schuhkarton' }}</b><span>Schuhkarton {{ today().year }}</span></a>
 <nav aria-label="Hauptmenü">{{ nav('/', 'Übersicht') }}{{ nav('/rechnungen', 'Rechnungen', 'gap') }}{{ nav('/angebote', 'Angebote') }}{{ nav('/belege', 'Belege') }}{{ nav('/bank', 'Bank') }}
 {{ nav('/projekte', 'Projekte und Zeiten', 'gap') }}{{ nav('/kontakte', 'Kontakte') }}{{ nav('/artikel', 'Leistungen') }}{{ nav('/formulare', 'Formulare') }}
-{{ nav('/auswertung', 'EÜR und Export', 'gap') }}{% for url, text in extras %}{{ nav(url, text) }}{% endfor %}{{ nav('/einstellungen', 'Einstellungen') }}{{ nav('/sicherheit', 'Sicherheit') }}</nav>
+{{ nav('/auswertung', 'EÜR und Export', 'gap') }}{% for url, text in extras %}{{ nav(url, text) }}{% endfor %}{{ nav('/einstellungen', 'Einstellungen') }}</nav>
 <footer>{{ user.name }}
 <form method="post" action="/abmelden"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="linkish">Abmelden</button></form>
 {% if not cfg.sponsor %}<a href="/einstellungen?teil=unterstuetzen">Projekt unterstützen</a><br>{% endif %}

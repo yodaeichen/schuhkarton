@@ -3,10 +3,10 @@ import re
 from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
-from .. import config, plus, theme, twofactor
-from ..models import Counter, User
+from .. import config, plus, proxy, theme, twofactor
+from ..models import Counter, Form as FormRow, User
 from ..security import close_sessions, hash_password, verify_password
-from ..services import core, mail
+from ..services import core, forms, mail
 from ..util import UserError, cents, day, plain
 from ..web import DB, ROLES, Admin, CurrentUser, Form, get_or_error, go, render, send_file, text, to_int
 
@@ -31,7 +31,11 @@ def _iban_ok(iban: str) -> bool:
 def page(request: Request, s: DB, user: CurrentUser, teil: str = "firma"):
     year = config.today().year
     last = {k: (c.last if (c := s.get(Counter, (k, year))) else 0) for k in ("rechnung", "angebot", "beleg")}
-    return render(request, s, "settings.html", THEMES=theme.THEMES, MODES=theme.MODES, teil=teil, last=last, year=year, lic=plus.current(s),
+    if teil == "formulare" and user.role != "admin":
+        return go("/formulare")
+    return render(request, s, "settings.html", unknown_proxy=proxy.unknown(request),
+                  own=list(s.scalars(select(FormRow).where(FormRow.key.is_(None)).order_by(FormRow.archived, func.lower(FormRow.name)))),
+                  changed={f.key for f in s.scalars(select(FormRow)) if f.key}, BUILTIN=forms.BUILTIN, STARTERS=forms.STARTERS, THEMES=theme.THEMES, MODES=theme.MODES, teil=teil, last=last, year=year, lic=plus.current(s),
                   features=[(f, plus.unlocked(s, f.key)) for f in plus.registry.features.values()],
                   users=list(s.scalars(select(User).order_by(User.name))) if user.role == "admin" else [])
 
@@ -102,6 +106,16 @@ def look(s: DB, user: CurrentUser, form: Form):
     else:
         user.look = value
     return go("/einstellungen?teil=aussehen", "Aussehen gespeichert")
+
+
+@router.post("/einstellungen/proxy")
+def save_proxy(request: Request, s: DB, user: Admin, form: Form):
+    value = ", ".join(str(n.network_address) if n.num_addresses == 1 else str(n) for n in proxy.parse(text(form, "trusted_proxy", 500)))
+    core.save_settings(s, {"trusted_proxy": value})
+    core.audit(s, user.name, "Reverse Proxy geändert", "einstellungen", "", auf=value or "keiner")
+    s.commit()
+    proxy.load(value)
+    return go("/einstellungen?teil=proxy", "Reverse Proxy gespeichert, gilt ab sofort" if value else "Kein Reverse Proxy eingetragen")
 
 
 @router.post("/einstellungen/lizenz")
