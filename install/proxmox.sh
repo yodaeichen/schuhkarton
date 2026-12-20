@@ -55,4 +55,4 @@ pct exec "$CTID" -- env LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive bash -c "a
 pct exec "$CTID" -- env LC_ALL=C.UTF-8 SK_TRUSTED_PROXY="${PROXY:-127.0.0.1}" bash -c "curl -fsSL '$RAW' -o /root/install.sh && bash /root/install.sh"
 echo
 echo "Öffne jetzt die angezeigte Adresse und lege den ersten Zugang an. Wer zuerst kommt, wird Verwalter."
-echo "Aktualisieren: pct exec $CTID -- schuhkarton-update"
+echo "Aktualisieren: pct exec $CTID -- /usr/local/bin/schuhkarton-update"

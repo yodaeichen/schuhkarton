@@ -60,7 +60,7 @@ Am einfachsten ist der Wechsel zum Jahresanfang. Alte Rechnungen und Belege müs
 
 | Aufgabe | Befehl |
 | --- | --- |
-| Aktualisieren | `schuhkarton-update`, sichert vorher |
+| Aktualisieren | `schuhkarton-update`, sichert vorher. Vom Proxmox-Host: `pct exec ID -- /usr/local/bin/schuhkarton-update` |
 | Passwort neu setzen | `schuhkarton passwort mail@example.org` |
 | Sicherung | `schuhkarton sicherung /var/backups/schuhkarton/heute.zip` |
 | Protokoll des Dienstes | `journalctl -u schuhkarton` |
