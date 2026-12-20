@@ -51,7 +51,7 @@ def quotes_list(request: Request, s: DB, user: CurrentUser, q: str = "", status:
 
 def _editor(request, s, d: Document):
     return render(request, s, "doc_edit.html", d=d, units=list(einvoice.UNITS),
-                  contacts=sorted(s.scalars(select(Contact).where(~Contact.archived)), key=lambda c: c.name.lower()),
+                  contacts=sorted(s.scalars(select(Contact).where(~Contact.archived)), key=lambda c: (c.kind == "lieferant", c.name.lower())),
                   projects=list(s.scalars(select(Project).where(~Project.done))),
                   articles=list(s.scalars(select(Article).where(~Article.archived).order_by(Article.name))))
 

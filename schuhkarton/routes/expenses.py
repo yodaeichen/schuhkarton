@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
 from .. import config
-from ..models import BankTx, Expense
+from ..models import BankTx, Contact, Expense
 from ..services import core, einvoice
 from ..services.reports import CATEGORIES
 from ..util import UserError, cents, day, dmy, money
@@ -82,7 +82,8 @@ def show(request: Request, s: DB, user: CurrentUser, id_: int, tx: int = 0):
             e.kind = "einnahme" if t.amount_cents > 0 else "ausgabe"
             e.amount_cents, e.supplier, e.description = abs(t.amount_cents), t.name, t.purpose
             e.doc_date = e.paid_date = t.day
-    suppliers = list(s.scalars(select(Expense.supplier).where(Expense.supplier != "").distinct()))
+    suppliers = {c.name for c in s.scalars(select(Contact).where(Contact.kind != "kunde", ~Contact.archived))}
+    suppliers |= set(s.scalars(select(Expense.supplier).where(Expense.supplier != "")))
     last = dict(s.execute(select(Expense.supplier, Expense.category).where(Expense.category != "").order_by(Expense.id)).all())
     if not e.category and e.kind == "ausgabe":
         e_cat = last.get(e.supplier, "")  # Vorschlag: Kategorie vom letzten Beleg dieses Lieferanten
