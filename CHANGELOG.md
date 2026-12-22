@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.9.0
+
+Neues Menü: Symbole, Gruppen, Zähler für offene Belege, einklappbar (merkt sich die Wahl je Gerät). Neue Kopfzeile mit Firma, Suche über alles und Benutzermenü (Sicherheit, Aussehen, Abmelden). Die Suche über alles findet auch Texte und Positionen in Rechnungen und Angeboten, Notizen bei Kontakten und Projekten und, wenn eingerichtet, den Text der Belege in Paperless. Die Suche in Rechnungen und Angeboten durchsucht jetzt ebenfalls Texte und Positionen.
+
 ## 0.8.5
 
 Auf dem Handy fehlten die Suchfelder in Rechnungen, Angeboten, Belegen und Kontakten. Sie stehen jetzt über den Reitern, mit Live-Suche.

@@ -24,8 +24,10 @@ def _index(request, s, kind, q, status):
     rows = list(s.scalars(select(Document).where(Document.kind.in_(kinds))
                           .order_by(Document.finalized_at.is_not(None), Document.doc_date.desc(), Document.id.desc())))
     t = config.today()
-    if q:
-        rows = [d for d in rows if q.lower() in f"{d.number} {d.title} {d.contact.name}".lower()]
+    if q:  # Volltext: auch Texte und Positionen
+        from .live import doc_query
+        found = set(s.scalars(doc_query(q.strip(), kinds).with_only_columns(Document.id)))
+        rows = [d for d in rows if d.id in found]
     states = ["offen", "überfällig", "bezahlt", "entwurf"] if kind == "rechnung" else [
         "offen", "angenommen", "abgelehnt", "entwurf"]
     if status and status not in states:

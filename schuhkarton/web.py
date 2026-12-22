@@ -7,6 +7,7 @@ from urllib.parse import quote
 from fastapi import Depends, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.datastructures import FormData
 
@@ -109,7 +110,13 @@ def render(request: Request, s: Session, name: str, **ctx):
     return templates.TemplateResponse(request, name, {
         "look": look, "look_css": theme.css(look), "user": user, "csrf": getattr(request.state, "csrf", ""), "cfg": cfg,
         "can_write": bool(user) and user.role != "lesen", "extras": plus.menu(s) if user else [], "head_extra": plus.head(s),
-        "extra_pages": plus.menu(s, "pages") if user else [], "actions": plus.menu(s, "actions") if user else [], **ctx})
+        "extra_pages": plus.menu(s, "pages") if user else [], "actions": plus.menu(s, "actions") if user else [],
+        "open_receipts": _open_receipts(s) if user else 0, **ctx})
+
+
+def _open_receipts(s: Session) -> int:
+    from .models import Expense
+    return s.scalar(select(func.count()).select_from(Expense).where(Expense.status == "entwurf")) or 0
 
 
 def go(url: str, message: str = "") -> RedirectResponse:

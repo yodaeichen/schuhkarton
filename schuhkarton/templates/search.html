@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% set active = '/suche' %}{% block title %}Suche{% endblock %}{% block main %}
+<div class="head"><h1>Suche</h1></div>
+<form class="card actions" action="/suche"><input name="q" type="search" value="{{ q }}" placeholder="Rechnung, Kunde, Beleg, Text aus einer Position …" aria-label="Überall suchen" style="flex:1;margin:0" autofocus><button class="primary">Suchen</button></form>
+{% if q and q|trim|length < 2 %}<p class="muted">Bitte mindestens zwei Zeichen eingeben.</p>
+{% elif q %}{% if not count and not pl_error %}<div class="card"><p>Zu „{{ q }}“ gibt es keinen Treffer{{ ', auch nicht in Paperless' if pl_on }}.</p></div>{% endif %}
+{% for g in groups %}<section class="card"><h2>{{ g.title }}</h2><ul class="hits">{% for h in g.hits %}<li><a href="{{ h.url }}"><b>{{ h.title }}</b><span class="meta">{{ h.meta }}</span>{% if h.sub %}<small>{{ h.sub }}</small>{% endif %}</a></li>{% endfor %}</ul>{% if g.more %}<p style="margin:.75rem 0 0"><a href="{{ g.more }}">Mehr in {{ g.title }}</a></p>{% endif %}</section>{% endfor %}
+{% if pl_on %}<section class="card"><h2>Im Text der Belege (Paperless)</h2>{% if pl_error %}<p class="neg">{{ pl_error }}</p>{% elif pl %}<ul class="hits">{% for h in pl %}<li><a class="hit" href="/belege/paperless/{{ h.id }}?q={{ q|urlencode }}"><img src="/belege/paperless/{{ h.id }}/bild" alt="" loading="lazy" width="56" height="72"><span><b>{{ h.title }}</b>{% if h.snippet %}<small>… {{ h.snippet }} …</small>{% endif %}<small>{{ h.created }}</small></span></a></li>{% endfor %}</ul>{% else %}<p class="muted">Kein Treffer im Text der Belege.</p>{% endif %}</section>{% endif %}
+{% endif %}{% endblock %}

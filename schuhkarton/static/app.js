@@ -283,3 +283,13 @@ $$(".hit img").forEach(i => { const hide = () => { i.style.visibility = "hidden"
   };
   document.addEventListener("visibilitychange", check); addEventListener("focus", check); setInterval(check, 30 * 60000);
 })();
+
+/* Menü einklappen: merkt sich die Wahl je Gerät in einem Cookie, damit nichts springt */
+$("#fold")?.addEventListener("click", e => {
+  const small = $("#shell").classList.toggle("klein"), b = e.currentTarget;
+  document.cookie = `sk_nav=${small ? "klein" : "gross"}; max-age=31536000; path=/; samesite=lax`;
+  b.setAttribute("aria-expanded", !small); b.title = small ? "Menü ausklappen" : "Menü einklappen";
+});
+/* Benutzermenü schließt bei Klick daneben und mit Escape */
+document.addEventListener("click", e => $$("details.who[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") $$("details.who[open]").forEach(d => { d.open = false; $("summary", d).focus(); }); });

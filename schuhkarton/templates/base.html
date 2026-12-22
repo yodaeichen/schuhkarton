@@ -1,16 +1,28 @@
-{% from "mark.html" import mark %}<!DOCTYPE html>
+{% from "mark.html" import mark, icon %}<!DOCTYPE html>
 <html lang="de" data-theme="{{ look.theme }}" data-mode="{{ look.mode }}"><head>{% include "head.html" %}{% if look_css %}<style>{{ look_css|safe }}</style>{% endif %}<title>{% block title %}{% endblock %} – Schuhkarton</title></head>
-{% set cur = active or '/' + request.url.path.split('/')[1] %}
-{% macro nav(url, text, cls='') %}<a href="{{ url }}" class="{{ cls }}"{% if cur == url %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
-<body><div class="shell"><aside class="box" id="menu">
-<a class="brand" href="/">{{ mark('inv') }}<span>Schuhkarton</span></a><a class="label{{ ' haslogo' if cfg.logo }}" href="/">{% if cfg.logo %}<img src="/logo" alt="">{% endif %}<b>{{ cfg.company or cfg.owner or 'Schuhkarton' }}</b><span>Geschäftsjahr {{ today().year }}</span></a>
-<nav aria-label="Hauptmenü">{{ nav('/', 'Übersicht') }}{{ nav('/rechnungen', 'Rechnungen', 'gap') }}{{ nav('/angebote', 'Angebote') }}{{ nav('/belege', 'Belege') }}{{ nav('/bank', 'Bank') }}
-{{ nav('/projekte', 'Projekte und Zeiten', 'gap') }}{{ nav('/kontakte', 'Kontakte') }}{{ nav('/artikel', 'Leistungen') }}{{ nav('/formulare', 'Formulare') }}
-{{ nav('/auswertung', 'EÜR und Export', 'gap') }}{% for url, text in extras %}{{ nav(url, text) }}{% endfor %}{{ nav('/einstellungen', 'Einstellungen') }}</nav>
-<footer>{{ user.name }}
-<form method="post" action="/abmelden"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="linkish">Abmelden</button></form>
-{% if not cfg.sponsor %}<a href="/einstellungen?teil=unterstuetzen">Projekt unterstützen</a><br>{% endif %}
-Version {{ version }}, <a href="{{ REPO_URL }}" rel="noreferrer">Quellcode</a></footer></aside>
-<main>{% block main %}{% endblock %}</main></div>
-<nav class="tabbar" aria-label="Schnellmenü">{{ nav('/', 'Start') }}{{ nav('/rechnungen', 'Rechnung') }}{{ nav('/belege', 'Belege') }}{{ nav('/projekte', 'Zeiten') }}<button id="more" aria-controls="menu" aria-expanded="false">Mehr</button></nav>
+{% set cur = active or '/' + request.url.path.split('/')[1] %}{% set small = request.cookies.get('sk_nav') == 'klein' %}
+{% macro nav(url, text, ic, badge=0) %}<a href="{{ url }}" title="{{ text }}"{% if cur == url %} aria-current="page"{% endif %}>{{ icon(ic) }}<span class="lbl">{{ text }}</span>{% if badge %}<span class="badge" aria-label="{{ badge }} offen">{{ badge }}</span>{% endif %}</a>{% endmacro %}
+{% set initials = (user.name.split()|map('first')|join)[:2]|upper if user and user.name else '?' %}
+<body><div class="shell{{ ' klein' if small }}" id="shell"><aside class="box" id="menu">
+<a class="brand" href="/" title="Übersicht">{{ mark('inv') }}<span class="lbl">Schuhkarton</span></a>
+<nav aria-label="Hauptmenü">
+<div class="sec"><span class="lbl">Arbeit</span></div>{{ nav('/', 'Übersicht', 'start') }}{{ nav('/rechnungen', 'Rechnungen', 'rechnung') }}{{ nav('/angebote', 'Angebote', 'angebot') }}{{ nav('/belege', 'Belege', 'beleg', open_receipts) }}{{ nav('/bank', 'Bank', 'bank') }}
+<div class="sec"><span class="lbl">Kunden und Projekte</span></div>{{ nav('/projekte', 'Projekte und Zeiten', 'zeit') }}{{ nav('/kontakte', 'Kontakte', 'kontakte') }}{{ nav('/artikel', 'Leistungen', 'leistung') }}{{ nav('/formulare', 'Formulare', 'formular') }}{% for url, text in extras %}{{ nav(url, text, 'zeit' if 'zeit' in url else 'erweiterung') }}{% endfor %}
+<div class="sec"><span class="lbl">Auswertung</span></div>{{ nav('/auswertung', 'EÜR und Export', 'euer') }}
+</nav>
+<div class="boxfoot">{{ nav('/einstellungen', 'Einstellungen', 'einstellungen') }}<button type="button" id="fold" aria-controls="menu" aria-expanded="{{ 'false' if small else 'true' }}" title="{{ 'Menü ausklappen' if small else 'Menü einklappen' }}">{{ icon('einklappen') }}<span class="lbl">Menü einklappen</span></button></div>
+</aside>
+<div class="page"><header class="top">
+<a class="brand phone" href="/">{{ mark('inv') }}<span class="lbl">Schuhkarton</span></a>
+<a class="firm" href="/einstellungen?teil=firma" title="Firmendaten">{% if cfg.logo %}<img src="/logo" alt="">{% endif %}<span><b>{{ cfg.company or cfg.owner or 'Schuhkarton' }}</b><small>Geschäftsjahr {{ today().year }}</small></span></a>
+<form class="find" action="/suche" role="search">{{ icon('suche', 18) }}<input name="q" type="search" placeholder="Rechnung, Kunde, Beleg …" aria-label="Überall suchen" data-live="alles" value="{{ request.query_params.get('q', '') if cur == '/suche' else '' }}"></form>
+<a class="iconbtn phone" href="/suche" aria-label="Suchen">{{ icon('suche') }}</a>
+<details class="who"><summary aria-label="Konto von {{ user.name }}"><span class="avatar">{{ initials }}</span><span class="name">{{ user.name }}</span>{{ icon('pfeil', 16) }}</summary>
+<div class="whomenu"><div class="whohead"><b>{{ user.name }}</b><small>{{ user.email }}</small><small class="role">{{ {'admin': 'Verwaltung', 'lesen': 'Nur lesen'}.get(user.role, 'Mitarbeit') }}, {{ 'zweiter Faktor aktiv' if user.has_2fa else 'ohne zweiten Faktor' }}</small></div>
+<a href="/sicherheit">{{ icon('sicherheit', 18) }}Sicherheit und zweiter Faktor</a><a href="/einstellungen?teil=aussehen">{{ icon('aussehen', 18) }}Aussehen und Dunkelmodus</a>{% if not cfg.sponsor %}<a href="/einstellungen?teil=unterstuetzen">{{ icon('herz', 18) }}Projekt unterstützen</a>{% endif %}
+<form method="post" action="/abmelden"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="out">{{ icon('abmelden', 18) }}Abmelden</button></form>
+<p class="ver">Version {{ version }}, <a href="{{ REPO_URL }}" rel="noreferrer">Quellcode</a></p></div></details>
+</header>
+<main>{% block main %}{% endblock %}</main></div></div>
+<nav class="tabbar" aria-label="Schnellmenü"><a href="/"{% if cur == '/' %} aria-current="page"{% endif %}>{{ icon('start') }}Start</a><a href="/rechnungen"{% if cur == '/rechnungen' %} aria-current="page"{% endif %}>{{ icon('rechnung') }}Rechnung</a><a href="/belege"{% if cur == '/belege' %} aria-current="page"{% endif %}>{{ icon('beleg') }}Belege</a><a href="/projekte"{% if cur == '/projekte' %} aria-current="page"{% endif %}>{{ icon('zeit') }}Zeiten</a><button id="more" aria-controls="menu" aria-expanded="false">{{ icon('mehr') }}Mehr</button></nav>
 </body></html>
