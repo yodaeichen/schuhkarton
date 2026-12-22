@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.1
+
+Paperless-ngx: Dokumenttypen, Speicherpfade und Tags werden aus Paperless gelesen und zur Auswahl angeboten. Belege lassen sich in einen Speicherpfad legen, die Suche kann darauf beschränkt werden.
+
 ## 0.8.0
 
 Anbindung an Paperless-ngx: gebuchte Belege werden dort abgelegt (mit Lieferant als Korrespondent, Tags und Dokumenttyp), Volltextsuche unter Belege, ältere Belege lassen sich nachreichen. Schon vorhandene Dokumente werden erkannt und verknüpft.

@@ -12,7 +12,7 @@ from ..models import Audit, Counter, Setting
 from ..util import UserError, dmy
 
 DEFAULTS = {
-    "pl_url": "", "pl_token": "", "pl_tags": "Schuhkarton", "pl_doctype": "Rechnung", "pl_doctype_in": "", "pl_auto": "1",
+    "pl_url": "", "pl_token": "", "pl_tags": "Schuhkarton", "pl_doctype": "Rechnung", "pl_doctype_in": "", "pl_auto": "1", "pl_storage": "", "pl_scope": "1",
     "company": "", "owner": "", "street": "", "zip": "", "city": "", "country": "DE",
     "email": "", "phone": "", "web": "", "tax_number": "", "vat_id": "",
     "bank_name": "", "iban": "", "bic": "", "logo": "", "accent": "#0F5C63",

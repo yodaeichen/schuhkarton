@@ -36,7 +36,15 @@ def page(request: Request, s: DB, user: CurrentUser, teil: str = "firma"):
     open_ = (Expense.status == "gebucht") & Expense.paperless_id.is_(None) & (Expense.file != "")
     pl_missing = s.scalar(select(func.count()).where(open_, Expense.paperless_state != paperless.WAIT)) or 0
     pl_failed = s.scalar(select(func.count()).where(open_, Expense.paperless_state.startswith("fehler"))) or 0
-    return render(request, s, "settings.html", pl_missing=pl_missing, pl_failed=pl_failed, unknown_proxy=proxy.unknown(request),
+    pl_lists, pl_error = {}, ""
+    cfg = core.settings(s)
+    if teil == "paperless" and user.role == "admin" and paperless.enabled(cfg):
+        try:
+            client = paperless.Client(cfg)
+            pl_lists = {k: client.names(k) for k in ("document_types", "storage_paths", "tags")}
+        except UserError as e:
+            pl_error = str(e)
+    return render(request, s, "settings.html", pl_missing=pl_missing, pl_failed=pl_failed, pl_lists=pl_lists, pl_error=pl_error, unknown_proxy=proxy.unknown(request),
                   own=list(s.scalars(select(FormRow).where(FormRow.key.is_(None)).order_by(FormRow.archived, func.lower(FormRow.name)))),
                   changed={f.key for f in s.scalars(select(FormRow)) if f.key}, BUILTIN=forms.BUILTIN, STARTERS=forms.STARTERS, THEMES=theme.THEMES, MODES=theme.MODES, teil=teil, last=last, year=year,
                   features=list(plus.registry.features.values()),
@@ -113,9 +121,16 @@ def look(s: DB, user: CurrentUser, form: Form):
 
 @router.post("/einstellungen/paperless")
 def save_paperless(s: DB, user: Admin, form: Form):
-    v = {"pl_url": text(form, "pl_url", 300).rstrip("/"), "pl_tags": text(form, "pl_tags", 300),
+    tags = [str(t) for t in form.getlist("pl_tag")] + [t.strip() for t in text(form, "pl_tags", 300).split(",")]
+    tags = list(dict.fromkeys(t for t in tags if t))
+    storage = text(form, "pl_storage", 12)
+    if storage and not storage.isdigit():
+        raise UserError("Bitte einen Speicherpfad aus der Liste wählen.")
+    v = {"pl_url": text(form, "pl_url", 300).rstrip("/"), "pl_tags": ", ".join(tags)[:600],
          "pl_doctype": text(form, "pl_doctype", 128), "pl_doctype_in": text(form, "pl_doctype_in", 128),
-         "pl_auto": "1" if form.get("pl_auto") else ""}
+         "pl_auto": "1" if form.get("pl_auto") else "", "pl_storage": storage, "pl_scope": "1" if form.get("pl_scope") else ""}
+    if "pl_lists" not in form:  # Erstes Speichern ohne Listen: Auswahl nicht verwerfen
+        v.pop("pl_storage"), v.pop("pl_scope")
     if form.get("pl_token"):
         v["pl_token"] = str(form["pl_token"]).strip()
     c, who = core.settings(s) | v, user.name

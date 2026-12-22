@@ -68,6 +68,17 @@ class Client:
         made = self.call("POST", f"/api/{kind}/", json.dumps({"name": name, "matching_algorithm": 0}).encode())
         return made["id"]
 
+    def names(self, kind: str) -> list[dict]:
+        """Alle Einträge einer Liste, die der Benutzer des Tokens sehen darf."""
+        out, page = [], 1
+        while page <= 20:
+            data = self.call("GET", f"/api/{kind}/?page_size=100&page={page}&ordering=name") or {}
+            out += [{"id": x["id"], "name": x["name"], "path": x.get("path", "")} for x in data.get("results", [])]
+            if not data.get("next"):
+                break
+            page += 1
+        return out
+
     def upload(self, fields: list[tuple[str, str]], name: str, data: bytes, mime: str) -> str:
         b = "----sk" + secrets.token_hex(12)
         parts = [f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields]
@@ -98,8 +109,11 @@ class Client:
             return "fehler", None, result[:200] or "Paperless-ngx hat den Beleg nicht übernommen"
         return "läuft", None, ""
 
-    def search(self, query: str) -> list[dict]:
-        q = urllib.parse.urlencode({"query": query, "page_size": 25, "fields": "id,title,created,correspondent,__search_hit__"})
+    def search(self, query: str, storage: str = "") -> list[dict]:
+        p = {"query": query, "page_size": 25, "fields": "id,title,created,correspondent,__search_hit__"}
+        if storage:
+            p["storage_path__id"] = storage
+        q = urllib.parse.urlencode(p)
         return (self.call("GET", f"/api/documents/?{q}") or {}).get("results", [])
 
     def doc_url(self, doc: int) -> str:
@@ -155,6 +169,8 @@ def send(eid: int, cfg: dict, client: Client, refs: dict) -> None:
     if dtype:
         refs.setdefault(("dt", dtype), client.ref("document_types", dtype))
         fields.append(("document_type", str(refs[("dt", dtype)])))
+    if cfg["pl_storage"]:
+        fields.append(("storage_path", cfg["pl_storage"]))
     for tag in [t for t in re.split(r"\s*,\s*", cfg["pl_tags"]) if t]:
         refs.setdefault(("tag", tag), client.ref("tags", tag))
         fields.append(("tags", str(refs[("tag", tag)])))

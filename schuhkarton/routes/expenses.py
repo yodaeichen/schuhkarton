@@ -38,7 +38,7 @@ def search(request: Request, s: DB, user: CurrentUser, q: str = ""):
     hits = []
     if q.strip():
         s.rollback()
-        found = client.search(q.strip()[:200])
+        found = client.search(q.strip()[:200], cfg["pl_storage"] if cfg["pl_scope"] else "")
         ids = [h["id"] for h in found]
         mine = {e.paperless_id: e for e in s.scalars(select(Expense).where(Expense.paperless_id.in_(ids)))} if ids else {}
         for h in found:
