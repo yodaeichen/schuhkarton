@@ -215,3 +215,48 @@ $$("[data-since]").forEach(el => {
   const tick = () => { const s = Math.max(0, Math.floor((Date.now() - t0) / 1000)); el.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
   tick(); setInterval(tick, 1000);
 });
+
+/* Live-Suche: drei passende Treffer schon beim Tippen */
+$$("input[data-live]").forEach(inp => {
+  const wrap = document.createElement("span"), list = document.createElement("ul");
+  wrap.className = "live"; inp.replaceWith(wrap); wrap.append(inp, list);
+  list.className = "live-list"; list.id = "live-" + inp.dataset.live; list.setAttribute("role", "listbox"); list.setAttribute("aria-label", "Treffer"); list.hidden = true;
+  Object.entries({role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": list.id, autocomplete: "off"}).forEach(([k, v]) => inp.setAttribute(k, v));
+  let timer, seq = 0, active = -1;
+  const options = () => $$("li[role=option]:not([aria-disabled])", list);
+  const close = () => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); active = -1; };
+  const mark = i => { options().forEach((li, n) => li.setAttribute("aria-selected", n === i)); active = i; inp.setAttribute("aria-activedescendant", `${list.id}-${i}`); };
+  inp.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = inp.value.trim();
+    if (q.length < 2) { seq++; return close(); }
+    timer = setTimeout(async () => {
+      const n = ++seq; let hits = [];
+      try {
+        const r = await fetch(`/suche/live?bereich=${encodeURIComponent(inp.dataset.live)}&q=${encodeURIComponent(q)}`, {headers: {Accept: "application/json"}});
+        if (r.ok) hits = await r.json();
+      } catch { return; }
+      if (n !== seq) return;
+      list.replaceChildren(...hits.map((h, i) => {
+        const li = document.createElement("li"), a = document.createElement("a"), t = document.createElement("b"), m = document.createElement("span"), s = document.createElement("small");
+        li.id = `${list.id}-${i}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
+        a.href = h.url; a.tabIndex = -1; t.textContent = h.title; m.className = "meta"; m.textContent = h.meta; s.textContent = h.sub;
+        a.append(t, m); if (h.sub) a.append(s); li.append(a); return li;
+      }));
+      if (!hits.length) { const li = document.createElement("li"); li.className = "none"; li.setAttribute("role", "option"); li.setAttribute("aria-disabled", "true"); li.textContent = "Nichts gefunden"; list.append(li); }
+      list.hidden = false; inp.setAttribute("aria-expanded", "true"); active = -1;
+      list.classList.toggle("end", wrap.getBoundingClientRect().left + list.offsetWidth > document.documentElement.clientWidth - 8);
+    }, 150);
+  });
+  inp.addEventListener("keydown", e => {
+    const items = options();
+    if (e.key === "Escape") return close();
+    if (list.hidden || !items.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); mark((active + 1) % items.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); mark((active - 1 + items.length) % items.length); }
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); location.assign($("a", items[active]).href); }
+  });
+  inp.addEventListener("blur", () => setTimeout(close, 200));
+});
+const openHash = () => { const d = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({block: "center"}); } };
+openHash(); addEventListener("hashchange", openHash);

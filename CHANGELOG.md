@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.2
+
+Live-Suche in Rechnungen, Angeboten, Belegen, Leistungen und Kontakten: ab zwei Buchstaben erscheinen die drei passendsten Treffer, mit Pfeiltasten und Enter bedienbar. Leistungen haben jetzt ein Suchfeld.
+
 ## 0.8.1
 
 Paperless-ngx: Dokumenttypen, Speicherpfade und Tags werden aus Paperless gelesen und zur Auswahl angeboten. Belege lassen sich in einen Speicherpfad legen, die Suche kann darauf beschränkt werden.

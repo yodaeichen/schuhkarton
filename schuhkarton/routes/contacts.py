@@ -278,9 +278,11 @@ def archive(s: DB, user: CurrentUser, form: Form, id_: int):
 
 
 @router.get("/artikel")
-def articles(request: Request, s: DB, user: CurrentUser):
-    return render(request, s, "articles.html", units=list(UNITS),
-                  rows=list(s.scalars(select(Article).where(~Article.archived).order_by(func.lower(Article.name)))))
+def articles(request: Request, s: DB, user: CurrentUser, q: str = ""):
+    rows = list(s.scalars(select(Article).where(~Article.archived).order_by(func.lower(Article.name))))
+    if q:
+        rows = [a for a in rows if q.lower() in f"{a.name} {a.description}".lower()]
+    return render(request, s, "articles.html", units=list(UNITS), rows=rows, q=q)
 
 
 @router.post("/artikel/{id_}")

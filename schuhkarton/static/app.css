@@ -152,3 +152,10 @@ table.stack thead{display:none}table.stack tr{display:grid;grid-template-columns
 .filter{overflow-x:auto;flex-wrap:nowrap}.filter a{white-space:nowrap}.filter form{display:none}
 .bulkbar{bottom:3.9rem}#toast{bottom:4.75rem;right:1rem;left:1rem}.paper{height:30rem}.bars{gap:.2rem}}
 @media print{.box,.tabbar,.head .btn{display:none}.shell{display:block}}
+.live{position:relative;display:inline-block}.live input{margin:0}
+.live-list{position:absolute;left:0;top:calc(100% + .3rem);z-index:20;width:max-content;min-width:100%;max-width:min(27rem,92vw);margin:0;padding:.3rem;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.live-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 1.25rem;padding:.55rem .65rem;border-radius:.3rem;color:var(--ink);text-decoration:none}
+.live-list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.live-list .meta{color:var(--muted);font-size:.875rem;white-space:nowrap;text-align:right}
+.live-list small{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-list [aria-selected=true] a,.live-list a:hover{background:var(--soft)}.live-list [aria-selected=true] b{color:var(--accent)}.live-list.end{left:auto;right:0}.live-list .none{padding:.55rem .65rem;color:var(--muted)}
+@media (max-width:48rem){.live{display:block}.live-list{max-width:none;width:100%}}

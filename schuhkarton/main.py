@@ -9,7 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
 from . import __version__, db, plus, proxy, theme
-from .routes import auth, bank, contacts, dashboard, documents, expenses, formulare, projects, reports, settings, sicherheit
+from .routes import (auth, bank, contacts, dashboard, documents, expenses, formulare, live, projects, reports, settings,
+                     sicherheit)
 from .services import paperless
 from .services.core import settings as settings_of
 from .services.invoices import run_recurring
@@ -57,7 +58,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Schuhkarton", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
               openapi_url=None)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
-for module in (auth, dashboard, contacts, documents, formulare, expenses, bank, projects, reports, settings, sicherheit):
+for module in (auth, dashboard, contacts, documents, formulare, expenses, bank, projects, reports, settings, sicherheit, live):
     app.include_router(module.router)
 plus.load(app)
 
