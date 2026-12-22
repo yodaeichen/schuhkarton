@@ -78,7 +78,7 @@ async def headers(request: Request, call_next):
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["Referrer-Policy"] = "same-origin"
     if not request.url.path.startswith("/static"):
-        r.headers["Cache-Control"] = "no-store"
+        r.headers.setdefault("Cache-Control", "no-store")
     return r
 
 

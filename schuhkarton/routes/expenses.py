@@ -1,6 +1,8 @@
 import re
+import urllib.parse
 
 from fastapi import APIRouter, Request
+from fastapi.responses import Response
 from sqlalchemy import func, select
 
 from .. import config
@@ -45,7 +47,7 @@ def search(request: Request, s: DB, user: CurrentUser, q: str = ""):
             hit = h.get("__search_hit__") or {}
             hits.append({"title": h.get("title") or "Ohne Titel", "created": str(h.get("created") or "")[:10],
                          "snippet": re.sub(r"<[^>]+>", "", hit.get("highlights") or "")[:240],
-                         "url": client.doc_url(h["id"]), "e": mine.get(h["id"])})
+                         "id": h["id"], "url": client.doc_url(h["id"]), "e": mine.get(h["id"])})
     return render(request, s, "paperless_search.html", q=q, hits=hits)
 
 
@@ -59,6 +61,44 @@ def upload(s: DB, user: CurrentUser, form: Form):
     if len(files) == 1:
         return go(f"/belege/{e.id}", "E-Rechnung ausgelesen, bitte prüfen" if e.invoice_no else "Beleg hochgeladen")
     return go("/belege?status=entwurf", f"{len(files)} Belege hochgeladen")
+
+
+SAFE_TYPES = {"application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif"}
+
+
+def _pl(s):
+    cfg = core.settings(s)
+    s.rollback()  # keine Sperre halten, während Paperless antwortet
+    return paperless.Client(cfg), cfg["pl_storage"] if cfg["pl_scope"] else ""
+
+
+@router.get("/belege/paperless/{doc}")
+def pl_show(request: Request, s: DB, user: CurrentUser, doc: int, q: str = ""):
+    client, storage = _pl(s)
+    d = client.document(doc, storage)
+    e = s.scalar(select(Expense).where(Expense.paperless_id == doc))
+    tags = [client.name_of("tags", t) for t in d.get("tags", [])[:12]]
+    return render(request, s, "paperless_doc.html", doc=doc, d=d, q=q, e=e, url=client.doc_url(doc), tags=[t for t in tags if t],
+                  correspondent=client.name_of("correspondents", d.get("correspondent")),
+                  doctype=client.name_of("document_types", d.get("document_type")))
+
+
+@router.get("/belege/paperless/{doc}/{what}")
+def pl_file(s: DB, user: CurrentUser, doc: int, what: str):
+    """Vorschau, Vorschaubild oder Original aus Paperless, durch Schuhkarton gereicht. Das Token verlässt den Server nicht."""
+    path = {"vorschau": "preview", "bild": "thumb", "original": "download"}.get(what)
+    if not path:
+        raise UserError("Diese Ansicht gibt es nicht.")
+    client, storage = _pl(s)
+    d = client.document(doc, storage)
+    data, ctype, name = client.raw(f"/api/documents/{doc}/{path}/" + ("?original=true" if what == "original" else ""))
+    safe = ctype in SAFE_TYPES
+    name = (name or d.get("original_file_name") or f"dokument-{doc}").replace('"', "")
+    disp = "inline" if safe and what != "original" else "attachment"
+    return Response(data, media_type=ctype if safe else "application/octet-stream", headers={
+        "Content-Disposition": f"{disp}; filename*=UTF-8''{urllib.parse.quote(name)}",
+        "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'self'",
+        **({"Cache-Control": "private, max-age=3600"} if what == "bild" else {})})
 
 
 @router.get("/belege/{id_}")

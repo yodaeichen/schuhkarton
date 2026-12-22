@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.3
+
+Suche in Paperless: Vorschaubilder in der Trefferliste, Vorschau des Dokuments direkt in Schuhkarton mit Angaben aus Paperless, Original herunterladen. Schuhkarton reicht die Dateien durch, das API-Token verlässt den Server nicht.
+
 ## 0.8.2
 
 Live-Suche in Rechnungen, Angeboten, Belegen, Leistungen und Kontakten: ab zwei Buchstaben erscheinen die drei passendsten Treffer, mit Pfeiltasten und Enter bedienbar. Leistungen haben jetzt ein Suchfeld.

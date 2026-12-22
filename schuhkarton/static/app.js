@@ -260,3 +260,4 @@ $$("input[data-live]").forEach(inp => {
 });
 const openHash = () => { const d = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({block: "center"}); } };
 openHash(); addEventListener("hashchange", openHash);
+$$(".hit img").forEach(i => { const hide = () => { i.style.visibility = "hidden"; }; if (i.complete && !i.naturalWidth) hide(); else i.addEventListener("error", hide); });

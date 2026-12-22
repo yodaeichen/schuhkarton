@@ -51,6 +51,46 @@ class Client:
         except ValueError:
             raise UserError("Unter der Adresse antwortet kein Paperless-ngx. Bitte die Adresse prüfen.") from None
 
+    def raw(self, path: str, limit: int = 60_000_000) -> tuple[bytes, str, str]:
+        """Datei aus Paperless: (Inhalt, Typ, Dateiname)."""
+        req = urllib.request.Request(self.url + path, headers={"Authorization": f"Token {self.token}"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read(limit + 1)
+                ctype = (r.headers.get_content_type() or "application/octet-stream").lower()
+                name = r.headers.get_filename() or ""
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise UserError("Das Dokument gibt es in Paperless nicht, oder Schuhkarton darf es nicht sehen.") from None
+            if e.code in (401, 403):
+                raise UserError("Paperless-ngx hat das API-Token abgelehnt.") from None
+            raise UserError(f"Paperless-ngx meldet Fehler {e.code}.") from None
+        except (OSError, ValueError) as e:
+            raise UserError(f"Paperless-ngx ist nicht erreichbar: {getattr(e, 'reason', e)}") from None
+        if len(data) > limit:
+            raise UserError("Das Dokument ist zu groß für die Vorschau.")
+        return data, ctype, name
+
+    def document(self, doc: int, storage: str = "") -> dict:
+        """Angaben zu einem Dokument. Mit storage nur, wenn es in diesem Speicherpfad liegt."""
+        try:
+            d = self.call("GET", f"/api/documents/{doc}/")
+        except UserError as e:
+            if "404" in str(e):
+                raise UserError("Das Dokument gibt es in Paperless nicht, oder Schuhkarton darf es nicht sehen.") from None
+            raise
+        if storage and str(d.get("storage_path") or "") != storage:
+            raise UserError("Das Dokument liegt nicht im Speicherpfad, auf den die Suche beschränkt ist.")
+        return d
+
+    def name_of(self, kind: str, ref) -> str:
+        if not ref:
+            return ""
+        try:
+            return (self.call("GET", f"/api/{kind}/{int(ref)}/") or {}).get("name", "")
+        except UserError:
+            return ""
+
     def check(self) -> None:
         data = self.call("GET", "/api/documents/?page_size=1&fields=id")
         if not isinstance(data, dict) or "count" not in data:
