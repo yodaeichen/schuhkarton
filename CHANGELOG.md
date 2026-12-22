@@ -1,10 +1,12 @@
 # Änderungen
 
+## 0.8.0
+
+Anbindung an Paperless-ngx: gebuchte Belege werden dort abgelegt (mit Lieferant als Korrespondent, Tags und Dokumenttyp), Volltextsuche unter Belege, ältere Belege lassen sich nachreichen. Schon vorhandene Dokumente werden erkannt und verknüpft.
+
 ## 0.7.1
 
 Alle Erweiterungen sind für alle frei, Lizenzschlüssel entfallen. Unterstützung über GitHub Sponsors ist freiwillig und ohne Gegenleistung.
-
-## 0.7.1
 
 Neues Logo und neue Startseite (Variante „Deckel“): App-Symbol, Browser-Tab, Anmelde- und Einrichtungsseite, Kopf der Seitenleiste.
 

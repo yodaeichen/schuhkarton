@@ -1,9 +1,11 @@
+import re
+
 from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
 from .. import config
 from ..models import BankTx, Contact, Expense
-from ..services import core, receipts
+from ..services import core, paperless, receipts
 from ..services.reports import CATEGORIES
 from ..util import UserError, cents, day, dmy, money
 from ..web import DB, CurrentUser, Form, get_or_error, go, render, send_file, text, to_int
@@ -24,7 +26,27 @@ def index(request: Request, s: DB, user: CurrentUser, q: str = "", status: str =
         rows = [e for e in rows if e.doc_date and e.doc_date.year == jahr]
     if q:
         rows = [e for e in rows if q.lower() in f"{e.number} {e.supplier} {e.invoice_no} {e.description}".lower()]
-    return render(request, s, "expenses.html", rows=rows, q=q, status=status, jahr=jahr, years=years)
+    return render(request, s, "expenses.html", rows=rows, q=q, status=status, jahr=jahr, years=years,
+                  paperless_on=paperless.enabled(core.settings(s)))
+
+
+@router.get("/belege/paperless")
+def search(request: Request, s: DB, user: CurrentUser, q: str = ""):
+    """Volltextsuche in Paperless-ngx. Treffer, die zu einem Beleg gehören, führen zum Beleg."""
+    cfg = core.settings(s)
+    client = paperless.Client(cfg)
+    hits = []
+    if q.strip():
+        s.rollback()
+        found = client.search(q.strip()[:200])
+        ids = [h["id"] for h in found]
+        mine = {e.paperless_id: e for e in s.scalars(select(Expense).where(Expense.paperless_id.in_(ids)))} if ids else {}
+        for h in found:
+            hit = h.get("__search_hit__") or {}
+            hits.append({"title": h.get("title") or "Ohne Titel", "created": str(h.get("created") or "")[:10],
+                         "snippet": re.sub(r"<[^>]+>", "", hit.get("highlights") or "")[:240],
+                         "url": client.doc_url(h["id"]), "e": mine.get(h["id"])})
+    return render(request, s, "paperless_search.html", q=q, hits=hits)
 
 
 @router.post("/belege/hochladen")
@@ -57,7 +79,9 @@ def show(request: Request, s: DB, user: CurrentUser, id_: int, tx: int = 0):
         e_cat = last.get(e.supplier, "")  # Vorschlag: Kategorie vom letzten Beleg dieses Lieferanten
     else:
         e_cat = e.category
-    return render(request, s, "expense.html", e=e, e_cat=e_cat, suppliers=sorted(suppliers), last=last, tx=tx,
+    cfg_ = core.settings(s)
+    pl_url = f"{cfg_['pl_url'].rstrip('/')}/documents/{e.paperless_id}/details" if e.paperless_id and cfg_["pl_url"] else ""
+    return render(request, s, "expense.html", pl_url=pl_url, pl_on=paperless.enabled(cfg_), e=e, e_cat=e_cat, suppliers=sorted(suppliers), last=last, tx=tx,
                   ext=e.file.rsplit(".", 1)[-1] if e.file else "")
 
 
@@ -92,6 +116,10 @@ def save(s: DB, user: CurrentUser, form: Form, id_: int):
             e.number = core.next_number(s, "beleg", e.doc_date.year)
             s.flush()
             e.status = "gebucht"
+            cfg = core.settings(s)
+            if paperless.enabled(cfg) and cfg["pl_auto"] and e.file and not e.paperless_id:
+                e.paperless_state = paperless.WAIT
+                paperless.kick()
             core.audit(s, user.name, "gebucht", "beleg", e.number, lieferant=e.supplier, betrag=money(e.amount_cents),
                        kategorie=e.category, bezahlt=dmy(e.paid_date))
         else:
@@ -130,6 +158,22 @@ def _link(s, tx: BankTx, e: Expense, user: str) -> None:
     core.check_open(s, tx.day)
     e.paid_date, tx.expense_id, tx.status = tx.day, e.id, "zugeordnet"
     core.audit(s, user, "bezahlt laut Bank", "beleg", e.number, datum=dmy(tx.day))
+
+
+@router.post("/belege/{id_}/paperless")
+def to_paperless(s: DB, user: CurrentUser, form: Form, id_: int):
+    e = get_or_error(s, Expense, id_)
+    if e.status != "gebucht" or not e.file:
+        raise UserError("Nur gebuchte Belege mit Datei kommen nach Paperless-ngx.")
+    if e.paperless_id:
+        raise UserError("Der Beleg liegt schon in Paperless-ngx.")
+    e.paperless_state, e.paperless_task = paperless.WAIT, ""
+    s.commit()
+    paperless.run(only=id_)
+    s.refresh(e)
+    if e.paperless_state.startswith("fehler"):
+        raise UserError(e.paperless_state.removeprefix("fehler: "))
+    return go(f"/belege/{id_}", "An Paperless-ngx übergeben. Der Link erscheint, sobald Paperless den Beleg verarbeitet hat.")
 
 
 @router.post("/belege/{id_}/storno")

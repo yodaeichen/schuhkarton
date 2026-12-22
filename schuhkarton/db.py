@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from . import config
 from .models import Base
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 MIGRATIONS: dict[int, list[str]] = {
     2: ["ALTER TABLE user ADD COLUMN look TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE document ADD COLUMN form_id INTEGER REFERENCES form(id)",
@@ -18,6 +18,9 @@ MIGRATIONS: dict[int, list[str]] = {
         "ALTER TABLE user ADD COLUMN totp_last INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE user ADD COLUMN mail_2fa BOOLEAN NOT NULL DEFAULT 0",
         "ALTER TABLE user ADD COLUMN recovery_json TEXT NOT NULL DEFAULT ''"],
+    4: ["ALTER TABLE expense ADD COLUMN paperless_id INTEGER",
+        "ALTER TABLE expense ADD COLUMN paperless_task TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE expense ADD COLUMN paperless_state TEXT NOT NULL DEFAULT ''"],
 }
 
 _LOCKED = ("kind, number, contact_id, ref_id, doc_date, service_from, service_to, due_date, title, intro, "

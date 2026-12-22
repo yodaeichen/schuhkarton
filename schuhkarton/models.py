@@ -305,6 +305,9 @@ class Expense(Base):
     file: Mapped[str] = mapped_column(default="")
     file_name: Mapped[str] = mapped_column(default="")
     sha256: Mapped[str] = mapped_column(default="")
+    paperless_id: Mapped[int | None]                              # Dokument in Paperless-ngx
+    paperless_task: Mapped[str] = mapped_column(default="")
+    paperless_state: Mapped[str] = mapped_column(default="")      # leer, wartet, ok, fehler: …
 
 
 class BankAccount(Base):

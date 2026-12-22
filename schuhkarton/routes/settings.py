@@ -4,9 +4,9 @@ from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
 from .. import config, plus, proxy, theme, twofactor
-from ..models import Counter, Form as FormRow, User
+from ..models import Counter, Expense, Form as FormRow, User
 from ..security import close_sessions, hash_password, verify_password
-from ..services import core, forms, mail
+from ..services import core, forms, mail, paperless
 from ..util import UserError, cents, day, plain
 from ..web import DB, ROLES, Admin, CurrentUser, Form, get_or_error, go, render, send_file, text, to_int
 
@@ -33,7 +33,10 @@ def page(request: Request, s: DB, user: CurrentUser, teil: str = "firma"):
     last = {k: (c.last if (c := s.get(Counter, (k, year))) else 0) for k in ("rechnung", "angebot", "beleg")}
     if teil == "formulare" and user.role != "admin":
         return go("/formulare")
-    return render(request, s, "settings.html", unknown_proxy=proxy.unknown(request),
+    open_ = (Expense.status == "gebucht") & Expense.paperless_id.is_(None) & (Expense.file != "")
+    pl_missing = s.scalar(select(func.count()).where(open_, Expense.paperless_state != paperless.WAIT)) or 0
+    pl_failed = s.scalar(select(func.count()).where(open_, Expense.paperless_state.startswith("fehler"))) or 0
+    return render(request, s, "settings.html", pl_missing=pl_missing, pl_failed=pl_failed, unknown_proxy=proxy.unknown(request),
                   own=list(s.scalars(select(FormRow).where(FormRow.key.is_(None)).order_by(FormRow.archived, func.lower(FormRow.name)))),
                   changed={f.key for f in s.scalars(select(FormRow)) if f.key}, BUILTIN=forms.BUILTIN, STARTERS=forms.STARTERS, THEMES=theme.THEMES, MODES=theme.MODES, teil=teil, last=last, year=year,
                   features=list(plus.registry.features.values()),
@@ -106,6 +109,33 @@ def look(s: DB, user: CurrentUser, form: Form):
     else:
         user.look = value
     return go("/einstellungen?teil=aussehen", "Aussehen gespeichert")
+
+
+@router.post("/einstellungen/paperless")
+def save_paperless(s: DB, user: Admin, form: Form):
+    v = {"pl_url": text(form, "pl_url", 300).rstrip("/"), "pl_tags": text(form, "pl_tags", 300),
+         "pl_doctype": text(form, "pl_doctype", 128), "pl_doctype_in": text(form, "pl_doctype_in", 128),
+         "pl_auto": "1" if form.get("pl_auto") else ""}
+    if form.get("pl_token"):
+        v["pl_token"] = str(form["pl_token"]).strip()
+    c, who = core.settings(s) | v, user.name
+    s.rollback()  # keine Sperre halten, während Paperless antwortet
+    if c["pl_url"]:
+        paperless.Client(c).check()
+    core.save_settings(s, v)
+    core.audit(s, who, "Paperless-ngx geändert", "einstellungen", v["pl_url"])
+    return go("/einstellungen?teil=paperless", "Verbindung zu Paperless-ngx klappt" if c["pl_url"] else "Paperless-ngx ist ausgeschaltet")
+
+
+@router.post("/einstellungen/paperless/nachreichen")
+def paperless_backfill(s: DB, user: Admin, form: Form):
+    rows = list(s.scalars(select(Expense).where(Expense.status == "gebucht", Expense.paperless_id.is_(None),
+                                                Expense.file != "", Expense.paperless_state != paperless.WAIT)))
+    for e in rows:
+        e.paperless_state, e.paperless_task = paperless.WAIT, ""
+    if rows:
+        paperless.kick()
+    return go("/einstellungen?teil=paperless", f"{len(rows)} {'Beleg wird' if len(rows) == 1 else 'Belege werden'} in den nächsten Minuten übertragen")
 
 
 @router.post("/einstellungen/proxy")

@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from . import __version__, db, plus, proxy, theme
 from .routes import auth, bank, contacts, dashboard, documents, expenses, formulare, projects, reports, settings, sicherheit
+from .services import paperless
 from .services.core import settings as settings_of
 from .services.invoices import run_recurring
 from .util import UserError
@@ -20,7 +21,7 @@ log = logging.getLogger("schuhkarton")
 
 def _background(stop: threading.Event) -> None:
     """Legt stündlich fällige wiederkehrende Rechnungen als Entwurf an und startet Aufgaben der Erweiterungen."""
-    due = 0.0
+    due = pl_due = 0.0
     while True:
         now = time.monotonic()
         if now >= due:
@@ -31,6 +32,12 @@ def _background(stop: threading.Event) -> None:
                     s.commit()
             except Exception:
                 log.exception("Wiederkehrende Rechnungen: Lauf fehlgeschlagen")
+        if now >= pl_due:
+            pl_due = now + 120
+            try:
+                paperless.run()
+            except Exception:
+                log.exception("Paperless-ngx: Lauf fehlgeschlagen")
         plus.run_jobs(now)
         if stop.wait(30):
             return

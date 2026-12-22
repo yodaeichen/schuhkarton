@@ -8,6 +8,6 @@ Die Reihenfolge richtet sich nach Rückmeldungen.
 
 **1.0 Regelbesteuerung:** Umsatzsteuer 19/7/0 %, Vorsteuer, Voranmeldung, Reverse Charge. Datenfelder sind vorbereitet, Berechnung und Druck noch nicht.
 
-**1.1 Anbindung:** DATEV-Export, REST-API, Kontoabruf per FinTS, ELSTER, Paperless-ngx
+**1.1 Anbindung:** DATEV-Export, REST-API, Kontoabruf per FinTS, ELSTER
 
 **Später:** Kundenportal mit Annahme von Angeboten, mehrere Mandanten, Englisch

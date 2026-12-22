@@ -2,7 +2,7 @@
 
 Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthosten, ohne Cloud.
 
-**Stand: Version 0.7, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
+**Stand: Version 0.8, frühe Testversion.** Bitte erst mit Beispieldaten ausprobieren und parallel zum bisherigen Programm laufen lassen. Schuhkarton ist nicht GoBD-zertifiziert und ersetzt keine Steuerberatung.
 
 ## Was es kann
 
@@ -12,7 +12,7 @@ Rechnungen, Belege und EÜR für Kleinunternehmer nach § 19 UStG. Zum Selbsthos
 | Rechnungen | lückenlose Nummern, Festschreiben, Storno, Teilzahlungen, Girocode, wiederkehrende Entwürfe |
 | E-Rechnung | jede Rechnung als PDF mit eingebettetem XML (ZUGFeRD, EN 16931), zusätzlich XRechnung als XML |
 | Mahnwesen | Zahlungserinnerung und zwei Mahnstufen mit Gebühr |
-| Belege | hochladen oder fotografieren, E-Rechnungen (ZUGFeRD, CII, UBL) werden ausgelesen |
+| Belege | hochladen oder fotografieren, E-Rechnungen (ZUGFeRD, CII, UBL) werden ausgelesen, Ablage und Volltextsuche in Paperless-ngx |
 | Bank | Kontoauszug als CSV oder CAMT.053 einlesen, Vorschläge zur Zuordnung |
 | Projekte | Zeiten, Stoppuhr, Budget, offene Stunden abrechnen |
 | Erweiterungen (kostenlos, in Vorbereitung) | Zeiterfassung mit Ort und Ticket, Auswertung, CSV, Abrechnung je Kunde; App-Komfort (Beleg fotografieren, Teilen, Schnellzugriffe, eigenes Symbol); Belege per E-Mail |
