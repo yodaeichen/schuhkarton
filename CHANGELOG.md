@@ -4,6 +4,10 @@
 
 Alle Erweiterungen sind für alle frei, Lizenzschlüssel entfallen. Unterstützung über GitHub Sponsors ist freiwillig und ohne Gegenleistung.
 
+## 0.7.1
+
+Neues Logo und neue Startseite (Variante „Deckel“): App-Symbol, Browser-Tab, Anmelde- und Einrichtungsseite, Kopf der Seitenleiste.
+
 ## 0.7.0
 
 Neue Anschlüsse für Erweiterungen: Einstellungsseiten, regelmäßige Aufgaben, App-Manifest. Grundlage für App-Komfort und Belege per E-Mail.

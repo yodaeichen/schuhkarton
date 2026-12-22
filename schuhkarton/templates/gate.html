@@ -1,2 +1,4 @@
-<!DOCTYPE html><html lang="de" data-theme="{{ look.theme }}" data-mode="{{ look.mode }}"><head>{% include "head.html" %}{% if look_css %}<style>{{ look_css|safe }}</style>{% endif %}<title>{% block title %}{% endblock %} – Schuhkarton</title></head>
-<body><div class="gate"><div class="label"><b>Schuhkarton</b><span>Rechnungen, Belege und EÜR für Kleinunternehmer</span></div>{% block main %}{% endblock %}</div></body></html>
+{% from "mark.html" import mark, art %}<!DOCTYPE html><html lang="de" data-theme="{{ look.theme }}" data-mode="{{ look.mode }}"><head>{% include "head.html" %}{% if look_css %}<style>{{ look_css|safe }}</style>{% endif %}<title>{% block title %}{% endblock %} – Schuhkarton</title></head>
+<body><div class="door"><aside class="hero"><a class="brand" href="/">{{ mark('inv') }}<span>Schuhkarton</span></a>
+<div class="pitch"><p class="claim">Deckel auf, Papierkram rein.</p><p>Rechnungen schreiben, Belege ablegen und die EÜR am Jahresende. Auf deinem eigenen Server.</p></div>{{ art() }}</aside>
+<main class="entry"><div>{% block main %}{% endblock %}<p class="fine">Version {{ version }}, freie Software. <a href="{{ REPO_URL }}" rel="noreferrer">Quellcode ansehen</a></p></div></main></div></body></html>

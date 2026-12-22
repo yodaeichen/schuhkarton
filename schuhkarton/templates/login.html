@@ -1,5 +1,5 @@
 {% extends "gate.html" %}{% block title %}Anmelden{% endblock %}{% block main %}
-<form class="card" method="post" action="/anmelden">
+<form class="card" method="post" action="/anmelden"><h1>Anmelden</h1>{% if cfg.company or cfg.owner %}<p class="muted">{{ cfg.company or cfg.owner }}</p>{% endif %}
 <label>E-Mail-Adresse<input type="email" name="email" autocomplete="username" required autofocus></label><br>
 <label>Passwort<input type="password" name="password" autocomplete="current-password" required></label><br>
 <button class="primary">Anmelden</button></form>{% endblock %}

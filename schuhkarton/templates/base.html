@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+{% from "mark.html" import mark %}<!DOCTYPE html>
 <html lang="de" data-theme="{{ look.theme }}" data-mode="{{ look.mode }}"><head>{% include "head.html" %}{% if look_css %}<style>{{ look_css|safe }}</style>{% endif %}<title>{% block title %}{% endblock %} – Schuhkarton</title></head>
 {% set cur = active or '/' + request.url.path.split('/')[1] %}
 {% macro nav(url, text, cls='') %}<a href="{{ url }}" class="{{ cls }}"{% if cur == url %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
 <body><div class="shell"><aside class="box" id="menu">
-<a class="label{{ ' haslogo' if cfg.logo }}" href="/">{% if cfg.logo %}<img src="/logo" alt="">{% endif %}<b>{{ cfg.company or cfg.owner or 'Schuhkarton' }}</b><span>Schuhkarton {{ today().year }}</span></a>
+<a class="brand" href="/">{{ mark('inv') }}<span>Schuhkarton</span></a><a class="label{{ ' haslogo' if cfg.logo }}" href="/">{% if cfg.logo %}<img src="/logo" alt="">{% endif %}<b>{{ cfg.company or cfg.owner or 'Schuhkarton' }}</b><span>Geschäftsjahr {{ today().year }}</span></a>
 <nav aria-label="Hauptmenü">{{ nav('/', 'Übersicht') }}{{ nav('/rechnungen', 'Rechnungen', 'gap') }}{{ nav('/angebote', 'Angebote') }}{{ nav('/belege', 'Belege') }}{{ nav('/bank', 'Bank') }}
 {{ nav('/projekte', 'Projekte und Zeiten', 'gap') }}{{ nav('/kontakte', 'Kontakte') }}{{ nav('/artikel', 'Leistungen') }}{{ nav('/formulare', 'Formulare') }}
 {{ nav('/auswertung', 'EÜR und Export', 'gap') }}{% for url, text in extras %}{{ nav(url, text) }}{% endfor %}{{ nav('/einstellungen', 'Einstellungen') }}</nav>
