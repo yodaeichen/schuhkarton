@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.5
+
+Auf dem Handy fehlten die Suchfelder in Rechnungen, Angeboten, Belegen und Kontakten. Sie stehen jetzt über den Reitern, mit Live-Suche.
+
 ## 0.8.4
 
 Hinweis „Version … ist da, jetzt neu laden“, wenn der Server aktualisiert wurde. Wichtig für die installierte App auf dem Handy, die oft lange im Hintergrund offen bleibt.
