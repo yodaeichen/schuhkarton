@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.4
+
+Hinweis „Version … ist da, jetzt neu laden“, wenn der Server aktualisiert wurde. Wichtig für die installierte App auf dem Handy, die oft lange im Hintergrund offen bleibt.
+
 ## 0.8.3
 
 Suche in Paperless: Vorschaubilder in der Trefferliste, Vorschau des Dokuments direkt in Schuhkarton mit Angaben aus Paperless, Original herunterladen. Schuhkarton reicht die Dateien durch, das API-Token verlässt den Server nicht.

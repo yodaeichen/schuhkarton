@@ -261,3 +261,25 @@ $$("input[data-live]").forEach(inp => {
 const openHash = () => { const d = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({block: "center"}); } };
 openHash(); addEventListener("hashchange", openHash);
 $$(".hit img").forEach(i => { const hide = () => { i.style.visibility = "hidden"; }; if (i.complete && !i.naturalWidth) hide(); else i.addEventListener("error", hide); });
+
+/* Neue Version auf dem Server: die installierte App bleibt oft tagelang offen, deshalb nachfragen */
+(() => {
+  const mine = document.querySelector("meta[name=sk-version]")?.content;
+  if (!mine) return;
+  let shown = false, last = 0;
+  const check = async () => {
+    if (shown || document.hidden || Date.now() - last < 60000) return;
+    last = Date.now();
+    try {
+      const r = await fetch("/version", {cache: "no-store", headers: {Accept: "application/json"}});
+      const v = r.ok && (await r.json()).version;
+      if (!v || v === mine) return;
+      shown = true;
+      const bar = document.createElement("div"), b = document.createElement("button");
+      bar.className = "update"; bar.setAttribute("role", "status");
+      bar.textContent = `Version ${v} ist da. `; b.textContent = "Jetzt neu laden"; b.className = "primary";
+      b.addEventListener("click", () => location.reload()); bar.append(b); document.body.append(bar);
+    } catch { /* ohne Netz: beim nächsten Mal */ }
+  };
+  document.addEventListener("visibilitychange", check); addEventListener("focus", check); setInterval(check, 30 * 60000);
+})();

@@ -63,6 +63,12 @@ for module in (auth, dashboard, contacts, documents, formulare, expenses, bank, 
 plus.load(app)
 
 
+@app.get("/version")
+def version():
+    """Für den Hinweis auf eine neue Version in der installierten App."""
+    return JSONResponse({"version": __version__})
+
+
 @app.get("/manifest.webmanifest")
 def manifest():
     with db.reader() as s:
